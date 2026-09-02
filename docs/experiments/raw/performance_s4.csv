@@ -1,0 +1,5 @@
+run_id,timestamp,variant,branch,commit,scenario,concurrency,pool_size,isolation,seed,repetition,pairs,total_requests,success,failure,deadlocks,lock_timeouts,other_failures,other_sample,total_duration_ms,throughput_req_per_sec,ok_avg_ms,ok_p50_ms,ok_p95_ms,ok_p99_ms,ok_max_ms,Innodb_row_lock_waits_delta,Innodb_row_lock_time_delta,Com_select_delta,Com_update_delta,Com_insert_delta,Com_commit_delta,Com_rollback_delta,completed_within_timeout
+215d6eab,2026-09-02T09:40:07.874536409Z,A1,N/A,N/A,S4,40,N/A,N/A,N/A,1,20,40,1,39,39,0,0,none,80,500.00,N/A,N/A,N/A,N/A,N/A,108,433,356,6,78,38,40,true
+5b4ed15f,2026-09-02T09:40:40.706875611Z,B1,N/A,N/A,S4,40,N/A,N/A,N/A,1,20,40,3,37,1,0,36,체결 가능한 수량이 없습니다.,1567,25.53,N/A,N/A,N/A,N/A,N/A,38,26139,2153,1653,83,43,38,true
+0d9a304f,2026-09-02T09:41:10.699567991Z,A2,N/A,N/A,S4,40,N/A,N/A,N/A,1,20,40,2,38,38,0,0,none,98,408.16,N/A,N/A,N/A,N/A,N/A,113,455,364,12,80,40,39,true
+9349cee1,2026-09-02T09:42:33.000608894Z,B2,N/A,N/A,S4,40,N/A,N/A,N/A,1,20,40,40,0,0,0,0,none,435,91.95,N/A,N/A,N/A,N/A,N/A,68,7390,667,387,120,80,1,true
