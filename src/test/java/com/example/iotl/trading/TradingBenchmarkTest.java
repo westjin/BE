@@ -158,6 +158,8 @@ class TradingBenchmarkTest extends TradingSliceTest {
         AtomicInteger lockTimeouts = new AtomicInteger();
         ConcurrentLinkedQueue<Throwable> others = new ConcurrentLinkedQueue<>();
         long[] latencies = new long[n];
+        boolean[] succeeded = new boolean[n];
+        String[] failKinds = new String[n];
 
         Map<String, Long> before = BenchmarkSupport.snapshot(dataSource);
         long t0 = System.nanoTime();
@@ -172,13 +174,17 @@ class TradingBenchmarkTest extends TradingSliceTest {
                     s = System.nanoTime();
                     orderService.placeOrder(buyer.getUsername(), req(OrderType.BUY, 1));
                     ok.incrementAndGet();
+                    succeeded[idx] = true;
                 } catch (Throwable t) {
                     if (BenchmarkSupport.isDeadlock(t)) {
                         deadlocks.incrementAndGet();
+                        failKinds[idx] = "deadlock(1213)";
                     } else if (BenchmarkSupport.isLockWaitTimeout(t)) {
                         lockTimeouts.incrementAndGet();
+                        failKinds[idx] = "lockTimeout(1205)";
                     } else {
                         others.add(t);
+                        failKinds[idx] = t.getClass().getSimpleName();
                     }
                 } finally {
                     latencies[idx] = s == 0 ? 0 : (System.nanoTime() - s) / 1_000_000;
@@ -202,9 +208,25 @@ class TradingBenchmarkTest extends TradingSliceTest {
         r.otherSample = others.isEmpty() ? "-"
             : others.peek().getClass().getSimpleName() + ": " + shortMsg(others.peek());
         r.totalMs = totalMs;
-        long[] sorted = Arrays.stream(latencies).filter(v -> v > 0).sorted().toArray();
-        r.latAvg = BenchmarkSupport.mean(sorted);
-        r.latP95 = BenchmarkSupport.percentile(sorted, 0.95);
+        long[] okLat = new long[0];
+        long[] failLat = new long[0];
+        {
+            List<Long> o = new ArrayList<>();
+            List<Long> f = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (latencies[i] <= 0) continue;
+                if (succeeded[i]) o.add(latencies[i]); else f.add(latencies[i]);
+            }
+            okLat = o.stream().sorted().mapToLong(Long::longValue).toArray();
+            failLat = f.stream().sorted().mapToLong(Long::longValue).toArray();
+        }
+        r.okAvg = BenchmarkSupport.mean(okLat);
+        r.okP95 = BenchmarkSupport.percentile(okLat, 0.95);
+        r.failAvg = BenchmarkSupport.mean(failLat);
+        r.failP95 = BenchmarkSupport.percentile(failLat, 0.95);
+        java.util.Map<String, Integer> kinds = new java.util.LinkedHashMap<>();
+        for (String k : failKinds) if (k != null) kinds.merge(k, 1, Integer::sum);
+        r.failKinds = kinds;
         r.delta = BenchmarkSupport.delta(before, after);
         r.tradeCount = (int) tradeRepository.count();
         r.executedQtySum = tradeRepository.findAll().stream()
@@ -305,14 +327,21 @@ class TradingBenchmarkTest extends TradingSliceTest {
 
     private void printS3Table(List<S3Result> rs) {
         System.out.println("\n================= [S3] 경합 부하 결과 (" + VARIANT + ") =================");
-        System.out.printf("%-6s %-10s %-8s %-8s %-9s %-9s %-8s %-8s %-8s%n",
-            "N", "체결/기대", "체결률", "성공", "deadlock", "lockTO", "총ms", "평균ms", "p95ms");
+        System.out.printf("%-5s %-9s %-7s %-6s %-9s %-8s %-7s %-9s %-9s %-9s %-9s%n",
+            "N", "체결/기대", "체결률", "성공", "deadlock", "lockTO", "총ms",
+            "성공평균", "성공p95", "실패평균", "실패p95");
         for (S3Result r : rs) {
-            System.out.printf("%-6d %-10s %-8s %-8d %-9d %-9d %-8d %-8d %-8d%n",
+            System.out.printf("%-5d %-9s %-7s %-6d %-9d %-8d %-7d %-9d %-9d %-9d %-9d%n",
                 r.n,
                 r.tradeCount + "/" + r.n,
                 String.format("%.0f%%", 100.0 * r.tradeCount / r.n),
-                r.success, r.deadlocks, r.lockTimeouts, r.totalMs, r.latAvg, r.latP95);
+                r.success, r.deadlocks, r.lockTimeouts, r.totalMs,
+                r.okAvg, r.okP95, r.failAvg, r.failP95);
+        }
+        System.out.println("--- 실패 유형 분포 ---");
+        for (S3Result r : rs) {
+            System.out.println("N=" + r.n + " : "
+                + (r.failKinds == null || r.failKinds.isEmpty() ? "없음" : r.failKinds));
         }
         System.out.println("----------------------------------------------------------------");
         System.out.printf("%-6s %-14s %-10s %-10s %-10s %-10s%n",
@@ -374,8 +403,11 @@ class TradingBenchmarkTest extends TradingSliceTest {
         int otherFailures;
         String otherSample;
         long totalMs;
-        long latAvg;
-        long latP95;
+        long okAvg;
+        long okP95;
+        long failAvg;
+        long failP95;
+        java.util.Map<String, Integer> failKinds;
         int tradeCount;
         int executedQtySum;
         Map<String, Long> delta;
