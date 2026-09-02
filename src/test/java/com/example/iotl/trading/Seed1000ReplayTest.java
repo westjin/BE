@@ -304,6 +304,73 @@ class Seed1000ReplayTest extends TradingSliceTest {
         System.out.println("===================================\n");
     }
 
+    @Test
+    @DisplayName("[재현률] 4-operation subset 을 fails() 와 동일 실행 모델로 100회 실행")
+    void reproductionRateOfMinimalSubset() throws Exception {
+        // fails() 와 완전히 동일한 실행 모델을 사용한다:
+        // 같은 ExecutorService(고정 2), 같은 submit 방식, barrier 없음,
+        // 같은 cleanup/transaction 구조.
+        List<int[]> subset = List.of(
+            new int[]{2, 0, 2},   // u2 SELL 2
+            new int[]{1, 1, 5},   // u1 BUY 5
+            new int[]{0, 1, 5},   // u0 BUY 5
+            new int[]{2, 0, 2});  // u2 SELL 2
+
+        int runs = Integer.getInteger("repro.runs", 100);
+        int violations = 0;
+        List<String> deltas = new ArrayList<>();
+        int expectedHoldings = START_HOLDINGS * PARTICIPANTS;
+        BigDecimal expectedBalance = START_BALANCE.multiply(BigDecimal.valueOf(PARTICIPANTS));
+
+        for (int i = 0; i < runs; i++) {
+            cleanUp();
+            Env e = newEnv();
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            CountDownLatch latch = new CountDownLatch(subset.size());
+            for (int[] op : subset) {
+                pool.submit(() -> {
+                    try { execute(e, op); } catch (Throwable ignored) {
+                    } finally { latch.countDown(); }
+                });
+            }
+            latch.await(120, TimeUnit.SECONDS);
+            pool.shutdown();
+            pool.awaitTermination(30, TimeUnit.SECONDS);
+            Thread.sleep(100);
+
+            int h = totalHoldings(e);
+            BigDecimal b = totalBalance(e);
+            long trades = tradeRepository.count();
+            if (h != expectedHoldings || b.compareTo(expectedBalance) != 0) {
+                violations++;
+                deltas.add("run" + i + " holdingsDelta=" + (h - expectedHoldings)
+                    + " balanceDelta=" + b.subtract(expectedBalance).toPlainString()
+                    + " trades=" + trades);
+            }
+        }
+
+        Map<String, String> rec = RunContext.base("MINIMAL_REPRO_RATE", 2, runs);
+        rec.put("subset_size", "4");
+        rec.put("runs", String.valueOf(runs));
+        rec.put("violations", String.valueOf(violations));
+        rec.put("reproduction_rate_pct",
+            String.format("%.1f", 100.0 * violations / runs));
+        rec.put("deltas", deltas.isEmpty() ? "none"
+            : String.join(" | ", deltas.subList(0, Math.min(10, deltas.size())))
+                .replace(",", ";"));
+        RunContext.append("seed1000_investigation.csv", rec);
+
+        System.out.println("\n===== [재현률] 4-op subset, fails() 동일 실행 모델 =====");
+        System.out.println("실행 = " + runs + " / 위반 = " + violations
+            + " (" + String.format("%.1f", 100.0 * violations / runs) + "%)");
+        deltas.stream().limit(10).forEach(d -> System.out.println("  " + d));
+        if (violations == 0) {
+            System.out.println(">>> 재현률 0%. 4-operation 축소는 실패 schedule 을 보존하지 못했다.");
+            System.out.println(">>> 원본 30 operation 으로 돌아가야 한다.");
+        }
+        System.out.println("======================================================\n");
+    }
+
     /** 주어진 operation 집합이 자산 보존 위반을 재현하는지 확인한다. */
     private boolean fails(List<int[]> ops) throws Exception {
         cleanUp();

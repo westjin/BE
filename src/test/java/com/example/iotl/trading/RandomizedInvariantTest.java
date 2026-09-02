@@ -236,9 +236,13 @@ class RandomizedInvariantTest extends TradingSliceTest {
                 } catch (Throwable t) {
                     res = t.getClass().getSimpleName();
                 } finally {
+                    // history 를 먼저 기록한 뒤 latch 를 내린다.
+                    // 순서가 반대면 await 통과 후 shutdownNow 인터럽트로
+                    // 일부 기록이 유실될 수 있다(불변식 계산에는 무영향이지만
+                    // 진단 정확성에는 영향을 준다).
+                    hist.add(op.toCsvLine(res));
                     done.countDown();
                 }
-                hist.add(op.toCsvLine(res));
             });
         }
         boolean finished = done.await(300, TimeUnit.SECONDS);
