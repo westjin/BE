@@ -14,15 +14,31 @@ import org.springframework.data.repository.query.Param;
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // 1. 주문 매칭 (체결용)
+    //
+    // [공통 베이스 변경 - 동시성 대책과 직교]
+    //  (1) status 를 PENDING + PARTIAL 로 확장한다.
+    //      기존에는 PENDING 만 조회해서, 부분 체결로 PARTIAL 이 된 주문이
+    //      이후 어떤 신규 주문과도 매칭되지 못하고 영구히 대기했다.
+    //      (PartialOrderRematchTest 로 재현됨)
+    //  (2) 정렬에 orderId 를 tie-breaker 로 추가한다.
+    //      created_at 은 초 단위 해상도라 동시 생성된 주문의 순서가 비결정적이었다.
+    //      가격·시간 우선 원칙을 결정론적으로 만들기 위함이다.
+    //  (3) 자기 자신(newOrder)과 자기 주문끼리의 매칭을 제외한다.
+    //      매칭 loop 도입 시 자기 주문을 후보로 집어올 수 있기 때문이다.
     @Query("SELECT o FROM Order o " +
-        "WHERE o.status = 'PENDING' " +
+        "WHERE o.status IN ('PENDING', 'PARTIAL') " +
         "AND o.orderType = :orderType " +
         "AND o.stock.stockCode = :stockCode " +
         "AND o.price = :price " +
-        "ORDER BY o.createdAt ASC")
+        "AND o.id <> :excludeOrderId " +
+        "AND o.user.userId <> :excludeUserId " +
+        "AND o.quantity > 0 " +
+        "ORDER BY o.createdAt ASC, o.id ASC")
     List<Order> findMatchingOrders(@Param("orderType") OrderType orderType,
         @Param("stockCode") String stockCode,
-        @Param("price") BigDecimal price);
+        @Param("price") BigDecimal price,
+        @Param("excludeOrderId") Long excludeOrderId,
+        @Param("excludeUserId") Long excludeUserId);
 
     // 2. 사용자 주문 내역 - 대기 중(PENDING)
     List<Order> findByUserAndStock_StockCodeAndStatus(User user, String stockCode,
