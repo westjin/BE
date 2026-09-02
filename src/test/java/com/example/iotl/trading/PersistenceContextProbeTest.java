@@ -356,6 +356,51 @@ class PersistenceContextProbeTest extends TradingSliceTest {
         RunContext.append("fix_e_verification.csv", rec);
     }
 
+    @Test
+    @DisplayName("[후보 B 전제] userId scalar 조회 + getReference 는 Accounts 를 로드하지 않는가")
+    void userReferenceDoesNotLoadAccounts() {
+        Map<String, String> observed = new LinkedHashMap<>();
+
+        txTemplate.execute(status -> {
+            // User 엔티티 전체를 조회하지 않고 식별자만 스칼라로 얻는다.
+            Long userId = em.createQuery(
+                    "SELECT u.userId FROM User u WHERE u.username = :n", Long.class)
+                .setParameter("n", owner.getUsername()).getSingleResult();
+            observed.put("1_scalar_user_id", String.valueOf(userId));
+
+            // 연관관계 설정용 프록시 참조 (SELECT 발생하지 않음)
+            User ref = em.getReference(User.class, userId);
+            observed.put("2_user_ref_initialized",
+                String.valueOf(org.hibernate.Hibernate.isInitialized(ref)));
+
+            // 다른 트랜잭션이 balance 변경 후 커밋
+            commitBalanceInOtherTx();
+            observed.put("3_db_after_other_commit", readBalanceViaJdbc());
+
+            // 체결 단계와 동일한 잠금 조회
+            Accounts locked = accountsRepository.findByUserWithPessimisticLock(owner)
+                .orElseThrow();
+            observed.put("4_locking_read", locked.getBalance().toPlainString());
+            observed.put("5_raw_jdbc", readBalanceViaJdbc());
+            return null;
+        });
+
+        System.out.println("\n===== [후보 B 전제] userId scalar + getReference =====");
+        observed.forEach((k, v) -> System.out.printf("  %-32s %s%n", k, v));
+        BigDecimal lock = new BigDecimal(observed.get("4_locking_read"));
+        BigDecimal db = new BigDecimal(observed.get("5_raw_jdbc"));
+        boolean ok = lock.compareTo(db) == 0;
+        System.out.println(ok
+            ? ">>> 잠금 조회가 DB 최신값을 본다. 이 방식은 원인 경로를 제거한다."
+            : ">>> 여전히 낡은 값. 이 방식도 무효.");
+        System.out.println("====================================================\n");
+
+        Map<String, String> rec = RunContext.base("USER_REF_PROBE", 2, 1);
+        rec.putAll(observed);
+        rec.put("verdict", ok ? "전제 성립" : "전제 불성립");
+        RunContext.append("fix_e_verification.csv", rec);
+    }
+
     private void commitBalanceInOtherTx() {
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {

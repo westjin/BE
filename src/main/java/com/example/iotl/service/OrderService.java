@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class OrderService {
+
+    private final jakarta.persistence.EntityManager entityManager;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final StocksRepository stocksRepository;
@@ -61,8 +63,24 @@ public class OrderService {
 
         // (1) 유저 찾기
 
-        User user = Optional.ofNullable(userRepository.findByUsername(username))
+        // [수정] User 엔티티를 로드하지 않고 식별자만 조회한 뒤 프록시 참조를 쓴다.
+        //
+        // findByUsername 으로 User 를 로드하면 User.account 가 함께 로드된다.
+        // mappedBy 인 @OneToOne 은 연관이 null 인지 알아야 하므로 provider 가
+        // fetch=LAZY 선언을 무시하고 조회한다(LAZY_FETCH_PROBE 실측: isLoaded=true).
+        //
+        // 그러면 Accounts 가 managed 로 올라가고, 체결 단계의
+        // accountsRepository.findByUserWithPessimisticLock 이 1차 캐시의 낡은
+        // balance 를 반환해 lost update 가 발생한다
+        // (managed=1,000,000 / DB=995,000 / 잠금조회 후=1,000,000).
+        //
+        // 식별자만 조회하면 User 도 Accounts 도 로드되지 않으므로,
+        // 체결 단계의 잠금 조회가 Accounts 의 첫 load 가 되어 DB 최신값을 읽는다.
+        // getReference 는 SELECT 를 발생시키지 않는 프록시이며,
+        // Order 의 연관관계 설정에는 식별자만 있으면 충분하다.
+        Long userId = userRepository.findUserIdByUsername(username)
             .orElseThrow(() -> new IllegalArgumentException("해당 유저가 존재하지 않습니다."));
+        User user = entityManager.getReference(User.class, userId);
 
         // (2) 종목 찾기
         Stocks stocks = stocksRepository.findById(requestDto.getStockCode())
