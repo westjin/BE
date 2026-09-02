@@ -57,7 +57,7 @@
 
 ## 4. Deterministic correctness (C4~C6)
 
-`branch=final/b2-conditional-update`, `commit=97e8112`, `isolation=READ_COMMITTED(placeOrder only)`, `pool=120`
+`branch=final/b2-conditional-update`, `commit=5959494`, `isolation=READ_COMMITTED(placeOrder only)`, `pool=120`
 
 | 시나리오 | 조건 | 결과 | 위반 |
 |---|---|---|---|
