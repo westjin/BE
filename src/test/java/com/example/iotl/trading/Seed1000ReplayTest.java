@@ -371,6 +371,67 @@ class Seed1000ReplayTest extends TradingSliceTest {
         System.out.println("======================================================\n");
     }
 
+    @Test
+    @DisplayName("[SELL/Trade 추적] 4-op subset 에서 주문별 체결량과 Trade 기록을 대조")
+    void traceSellTradeMismatch() throws Exception {
+        cleanUp();
+        Env e = newEnv();
+        List<int[]> subset = List.of(
+            new int[]{2, 0, 2}, new int[]{1, 1, 5},
+            new int[]{0, 1, 5}, new int[]{2, 0, 2});
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch latch = new CountDownLatch(subset.size());
+        for (int[] op : subset) {
+            pool.submit(() -> {
+                try { execute(e, op); } catch (Throwable ignored) {
+                } finally { latch.countDown(); }
+            });
+        }
+        latch.await(120, TimeUnit.SECONDS);
+        pool.shutdown();
+        pool.awaitTermination(30, TimeUnit.SECONDS);
+        Thread.sleep(150);
+
+        System.out.println("\n===== [SELL/Trade 추적] =====");
+        int sellCompletedQty = 0;
+        for (Order o : orderRepository.findAll()) {
+            System.out.println("  order#" + o.getId() + " " + o.getOrderType()
+                + " remaining=" + o.getQuantity() + " status=" + o.getStatus());
+        }
+        int tradeQty = 0;
+        for (Trade t : tradeRepository.findAll()) {
+            tradeQty += t.getExecutedQuantity();
+            System.out.println("  trade#" + t.getId()
+                + " type=" + t.getOrderType() + " qty=" + t.getExecutedQuantity());
+        }
+        // 주문 기준 체결량: SELL 주문들의 (최초수량 - 잔량) 합계
+        // 최초 수량은 subset 에서 알고 있다: SELL 2주 x 2건 = 4주
+        int sellOriginal = 4;
+        int sellRemaining = orderRepository.findAll().stream()
+            .filter(o -> o.getOrderType() == OrderType.SELL)
+            .mapToInt(Order::getQuantity).sum();
+        sellCompletedQty = sellOriginal - sellRemaining;
+
+        System.out.println("  --- 대조 ---");
+        System.out.println("  SELL 주문 기준 체결량 = " + sellCompletedQty
+            + " (최초 " + sellOriginal + " - 잔량 " + sellRemaining + ")");
+        System.out.println("  Trade 기록 수량 합계  = " + tradeQty);
+        System.out.println("  일치 여부 = " + (sellCompletedQty == tradeQty));
+        System.out.println("  Holdings 총합 = " + totalHoldings(e)
+            + " (기대 " + (START_HOLDINGS * PARTICIPANTS) + ")");
+        System.out.println("=============================\n");
+
+        Map<String, String> rec = RunContext.base("SELL_TRADE_TRACE", 2, 1);
+        rec.put("sell_original", String.valueOf(sellOriginal));
+        rec.put("sell_remaining", String.valueOf(sellRemaining));
+        rec.put("sell_executed_by_order", String.valueOf(sellCompletedQty));
+        rec.put("trade_recorded_qty", String.valueOf(tradeQty));
+        rec.put("match", String.valueOf(sellCompletedQty == tradeQty));
+        rec.put("total_holdings", String.valueOf(totalHoldings(e)));
+        RunContext.append("seed1000_investigation.csv", rec);
+    }
+
     /** 주어진 operation 집합이 자산 보존 위반을 재현하는지 확인한다. */
     private boolean fails(List<int[]> ops) throws Exception {
         cleanUp();
