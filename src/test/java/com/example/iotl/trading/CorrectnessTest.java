@@ -222,7 +222,7 @@ class CorrectnessTest extends TradingSliceTest {
         rec.put("invariant_violations", String.valueOf(violations));
         rec.put("deadlocks", "0");
         rec.put("lock_timeouts", "0");
-        rec.put("partial_chain", String.join(" | ", log));
+        rec.put("partial_chain", String.join(" | ", log).replace(",", ";"));
         RunContext.append("correctness.csv", rec);
 
         System.out.println("\n===== [C2] PARTIAL 체인 (" + VARIANT + ") =====");
