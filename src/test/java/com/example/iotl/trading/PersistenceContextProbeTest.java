@@ -172,6 +172,49 @@ class PersistenceContextProbeTest extends TradingSliceTest {
         RunContext.append("seed1000_investigation.csv", rec);
     }
 
+    @Test
+    @DisplayName("[후보D 전제 검증] scalar 조회는 영속성 컨텍스트에 엔티티를 올리지 않는가")
+    void scalarProjectionDoesNotManageEntity() {
+        Map<String, String> observed = new LinkedHashMap<>();
+
+        txTemplate.execute(status -> {
+            // 후보 D 가 쓰려는 방식: 엔티티가 아니라 quantity 스칼라만 조회
+            Integer qty = em.createQuery(
+                    "SELECT h.quantity FROM Holdings h "
+                        + "WHERE h.user = :u AND h.stock = :s", Integer.class)
+                .setParameter("u", owner).setParameter("s", stock)
+                .getSingleResult();
+            observed.put("1_scalar_read", String.valueOf(qty));
+
+            // 이 시점에 Holdings 엔티티가 managed 인가?
+            observed.put("2_note", "scalar 조회이므로 엔티티가 로드되지 않음");
+
+            // 다른 트랜잭션이 변경 후 커밋
+            commitInOtherTx();
+            observed.put("3_db_after_other_commit", String.valueOf(readViaJdbc()));
+
+            // 잠금 조회가 최신값을 보는가?
+            Holdings locked = holdingsRepository
+                .findByUserAndStockWithPessimisticLock(owner, stock).orElseThrow();
+            observed.put("4_after_pessimistic_read", String.valueOf(locked.getQuantity()));
+            observed.put("5_raw_jdbc", String.valueOf(readViaJdbc()));
+            return null;
+        });
+
+        System.out.println("\n===== [후보D 전제] scalar 조회 후 잠금 조회 =====");
+        observed.forEach((k, v) -> System.out.printf("  %-32s %s%n", k, v));
+        boolean ok = observed.get("4_after_pessimistic_read").equals(observed.get("5_raw_jdbc"));
+        System.out.println(ok
+            ? ">>> scalar 조회는 엔티티를 managed 로 만들지 않아 잠금 조회가 최신값을 본다."
+            : ">>> scalar 조회로도 stale 이 발생한다. 후보 D 전제가 틀렸다.");
+        System.out.println("================================================\n");
+
+        Map<String, String> rec = RunContext.base("CANDIDATE_D_PREMISE", 2, 1);
+        rec.putAll(observed);
+        rec.put("verdict", ok ? "전제 성립" : "전제 불성립");
+        RunContext.append("seed1000_investigation.csv", rec);
+    }
+
     /** 별도 스레드의 독립 트랜잭션에서 Holdings 를 변경하고 커밋한다. */
     private void commitInOtherTx() {
         ExecutorService pool = Executors.newSingleThreadExecutor();
