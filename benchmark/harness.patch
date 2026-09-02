@@ -1,0 +1,643 @@
+diff --git a/k6/trading-load.js b/k6/trading-load.js
+new file mode 100644
+index 0000000..feef0b2
+--- /dev/null
++++ b/k6/trading-load.js
+@@ -0,0 +1,205 @@
++import http from 'k6/http';
++import { check } from 'k6';
++import { Counter, Rate, Trend } from 'k6/metrics';
++
++// ─────────────────────────────────────────────────────────────
++// 환경변수
++//   BASE_URL   대상 서버 (기본 http://localhost:8081)
++//   RATE       초당 요청 수 (constant-arrival-rate)
++//   DURATION   steady-state 지속 시간
++//   PRE_VUS / MAX_VUS   VU 풀
++//   RUN_ID / RUN_LABEL  증적 식별자
++//   SMOKE=1    smoke test 모드 (아주 작은 부하)
++// ─────────────────────────────────────────────────────────────
++const BASE_URL = __ENV.BASE_URL || 'http://localhost:8081';
++const RATE = parseInt(__ENV.RATE || '10', 10);
++const DURATION = __ENV.DURATION || '60s';
++const PRE_VUS = parseInt(__ENV.PRE_VUS || String(Math.max(10, RATE * 2)), 10);
++const MAX_VUS = parseInt(__ENV.MAX_VUS || String(Math.max(50, RATE * 6)), 10);
++const RUN_ID = __ENV.RUN_ID || 'local';
++const RUN_LABEL = __ENV.RUN_LABEL || 'unlabeled';
++const STOCK_CODE = __ENV.STOCK_CODE || 'PERF01';
++const PRICE = parseInt(__ENV.PRICE || '1000', 10);
++const SMOKE = __ENV.SMOKE === '1';
++
++// ── custom metric: HTTP 200 과 "실제 거래 성공"을 분리한다 ──
++const businessSuccess = new Counter('business_success');
++const businessFailure = new Counter('business_failure');
++const businessSuccessRate = new Rate('business_success_rate');
++const tradeExecuted = new Counter('trade_executed');      // COMPLETED/PARTIAL
++const orderPending = new Counter('order_pending');         // PENDING (미체결 접수)
++const candidateRetry = new Counter('candidate_retry');     // 서버가 재시도를 노출하면 사용
++const orderLatency = new Trend('order_latency', true);
++
++export const options = SMOKE
++    ? {
++        // smoke: 실행 가능성만 확인한다
++        scenarios: {
++            smoke: {
++                executor: 'constant-arrival-rate',
++                rate: 5,
++                timeUnit: '1s',
++                duration: '10s',
++                preAllocatedVUs: 5,
++                maxVUs: 20,
++            },
++        },
++        summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
++    }
++    : {
++        // 본측정: open model. 응답 지연과 무관하게 유입률을 유지한다.
++        scenarios: {
++            trading: {
++                executor: 'constant-arrival-rate',
++                rate: RATE,
++                timeUnit: '1s',
++                duration: DURATION,
++                preAllocatedVUs: PRE_VUS,
++                maxVUs: MAX_VUS,
++                gracefulStop: '15s',
++            },
++        },
++        // 실제 production SLO 를 모르므로 임의의 latency threshold 를 두지 않는다.
++        // 대신 실행 자체의 건전성만 확인한다.
++        thresholds: {
++            checks: ['rate>0'],
++        },
++        // p99 를 요약에 포함시킨다(기본 요약에는 p99 가 없다).
++        summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
++    };
++
++/**
++ * fixture 준비 + 토큰 발급.
++ * init 컨텍스트에서는 HTTP 호출이 불가하므로 setup() 에서 수행하고,
++ * 반환값이 각 VU 로 전달된다.
++ */
++export function setup() {
++    const res = http.post(`${BASE_URL}/perf/setup?users=8&stockCode=${STOCK_CODE}`);
++    if (res.status !== 200) {
++        throw new Error(`perf setup 실패: HTTP ${res.status} ${res.body}`);
++    }
++    return {
++        startedAt: new Date().toISOString(),
++        tokens: JSON.parse(res.body).users,
++    };
++}
++
++export default function (data) {
++    // VU 마다 다른 사용자를 쓴다. 매수/매도를 번갈아 내 체결이 일어나게 한다.
++    const tokens = data.tokens;
++    const idx = (__VU - 1) % tokens.length;
++    const user = tokens[idx];
++    const isBuy = (__ITER % 2) === 0;
++
++    const payload = JSON.stringify({
++        stockCode: STOCK_CODE,
++        orderType: isBuy ? 'BUY' : 'SELL',
++        price: PRICE,
++        quantity: 1,
++    });
++
++    const res = http.post(`${BASE_URL}/api/orders`, payload, {
++        headers: { 'Content-Type': 'application/json' },
++        cookies: { access: user.token },
++        tags: { name: 'POST /api/orders', run_label: RUN_LABEL, run_id: RUN_ID },
++    });
++
++    orderLatency.add(res.timings.duration);
++
++    const httpOk = check(res, {
++        'HTTP 200': (r) => r.status === 200,
++    });
++
++    // ── HTTP 성공과 거래 성공을 분리한다 ──
++    let status = null;
++    if (httpOk) {
++        try {
++            status = JSON.parse(res.body).status;
++        } catch (e) {
++            status = null;
++        }
++    }
++
++    check(res, {
++        '주문 응답에 status 존재': () => status !== null,
++    });
++
++    if (status === null) {
++        businessFailure.add(1);
++        businessSuccessRate.add(false);
++    } else {
++        businessSuccess.add(1);
++        businessSuccessRate.add(true);
++        if (status === 'COMPLETED' || status === 'PARTIAL') {
++            tradeExecuted.add(1);
++        } else if (status === 'PENDING') {
++            orderPending.add(1);
++        }
++    }
++}
++
++export function handleSummary(data) {
++    const out = {};
++    const summaryPath = __ENV.SUMMARY_PATH || `docs/experiments/k6/summaries/${RUN_LABEL}-${RUN_ID}.json`;
++
++    const enriched = {
++        run_id: RUN_ID,
++        run_label: RUN_LABEL,
++        timestamp: new Date().toISOString(),
++        base_url: BASE_URL,
++        requested_rate_per_sec: RATE,
++        duration: DURATION,
++        pre_allocated_vus: PRE_VUS,
++        max_vus: MAX_VUS,
++        stock_code: STOCK_CODE,
++        branch: __ENV.GIT_BRANCH || 'N/A',
++        commit: __ENV.GIT_COMMIT || 'N/A',
++        db: __ENV.DB_INFO || 'N/A',
++        isolation: __ENV.DB_ISOLATION || 'N/A',
++        metrics: data.metrics,
++        root_group: data.root_group,
++    };
++
++    out[summaryPath] = JSON.stringify(enriched, null, 2);
++    out.stdout = textSummary(data);
++    return out;
++}
++
++/** 콘솔 요약. 외부 의존성 없이 필요한 값만 출력한다. */
++function textSummary(data) {
++    const m = data.metrics;
++    const g = (name, field) => {
++        if (!m[name] || m[name].values === undefined) return 'N/A';
++        const v = m[name].values[field];
++        return v === undefined ? 'N/A' : (typeof v === 'number' ? v.toFixed(2) : v);
++    };
++    const lines = [
++        '',
++        '================ k6 결과 요약 ================',
++        `run_label            = ${RUN_LABEL}`,
++        `requested rate       = ${RATE} req/s`,
++        `duration             = ${DURATION}`,
++        '--- HTTP ---',
++        `http_reqs            = ${g('http_reqs', 'count')} (${g('http_reqs', 'rate')} /s achieved)`,
++        `http_req_failed      = ${g('http_req_failed', 'rate')}`,
++        `http_req_duration p50= ${g('http_req_duration', 'med')} ms`,
++        `http_req_duration p95= ${g('http_req_duration', 'p(95)')} ms`,
++        `http_req_duration p99= ${g('http_req_duration', 'p(99)')} ms`,
++        `http_req_duration max= ${g('http_req_duration', 'max')} ms`,
++        '--- 실행 ---',
++        `iterations           = ${g('iterations', 'count')}`,
++        `dropped_iterations   = ${g('dropped_iterations', 'count')}`,
++        `vus_max              = ${g('vus_max', 'max')}`,
++        '--- 거래(business) ---',
++        `business_success     = ${g('business_success', 'count')}`,
++        `business_failure     = ${g('business_failure', 'count')}`,
++        `trade_executed       = ${g('trade_executed', 'count')}`,
++        `order_pending        = ${g('order_pending', 'count')}`,
++        `candidate_retry      = ${g('candidate_retry', 'count')}`,
++        '=============================================',
++        '주의: 이 수치는 동일 로컬 환경의 상대 비교용이며',
++        '      production SLO 달성 여부를 뜻하지 않는다.',
++        '',
++    ];
++    return lines.join('\n');
++}
+diff --git a/scripts/run-k6-trading.sh b/scripts/run-k6-trading.sh
+new file mode 100755
+index 0000000..418c54c
+--- /dev/null
++++ b/scripts/run-k6-trading.sh
+@@ -0,0 +1,119 @@
++#!/bin/bash
++# k6 거래 API 부하 테스트 실행 스크립트
++#
++# 사용법:
++#   ./scripts/run-k6-trading.sh <RATE> <DURATION> <RUN_LABEL>
++# 예:
++#   ./scripts/run-k6-trading.sh 10 120s low
++#
++# 실행 전 준비:
++#   1) MySQL 컨테이너(iotl-test-mysql, 3307)가 떠 있어야 한다
++#   2) 앱이 perf 프로파일로 8081 포트에 떠 있어야 한다
++#      -> ./scripts/start-perf-server.sh
++set -euo pipefail
++
++RATE="${1:?RATE 를 지정하세요 (예: 10)}"
++DURATION="${2:?DURATION 을 지정하세요 (예: 120s)}"
++RUN_LABEL="${3:?RUN_LABEL 을 지정하세요 (예: low)}"
++
++BASE_URL="${BASE_URL:-http://localhost:8081}"
++K6_BIN="${K6_BIN:-$HOME/.local/bin/k6}"
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++OUT="$ROOT/docs/experiments/k6"
++
++RUN_ID="$(date +%Y%m%d-%H%M%S)"
++STAMP="${RUN_LABEL}-${RUN_ID}"
++
++RAW_JSON="$OUT/raw/${STAMP}.json"
++LOG="$OUT/logs/${STAMP}.log"
++HTML="$OUT/reports/${STAMP}.html"
++SUMMARY="$OUT/summaries/${STAMP}.json"
++
++mkdir -p "$OUT/raw" "$OUT/logs" "$OUT/reports" "$OUT/summaries" "$OUT/screenshots"
++
++# ── 실행 컨텍스트 수집 (console log 에도 남긴다) ──
++GIT_BRANCH="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo N/A)"
++GIT_COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo N/A)"
++GIT_STATUS="$(git -C "$ROOT" status --short 2>/dev/null | head -20 || echo N/A)"
++K6_VERSION="$("$K6_BIN" version 2>/dev/null || echo 'k6 미설치')"
++MYSQL_VERSION="$(docker exec iotl-test-mysql mysql -utest_user -ptest_pass -N -B -e 'SELECT VERSION();' 2>/dev/null | tail -1 || echo N/A)"
++DB_ISOLATION="$(docker exec iotl-test-mysql mysql -utest_user -ptest_pass -N -B -e 'SELECT @@transaction_isolation;' 2>/dev/null | tail -1 || echo N/A)"
++MAX_CONN="$(docker exec iotl-test-mysql mysql -utest_user -ptest_pass -N -B -e "SHOW VARIABLES LIKE 'max_connections';" 2>/dev/null | awk '{print $2}' | tail -1 || echo N/A)"
++
++{
++  echo "=============================================================="
++  echo " k6 거래 API 부하 테스트"
++  echo "=============================================================="
++  echo " 실행 시각      : $(date '+%Y-%m-%d %H:%M:%S %Z')"
++  echo " run_id         : $RUN_ID"
++  echo " run_label      : $RUN_LABEL"
++  echo " RATE           : $RATE req/s"
++  echo " DURATION       : $DURATION"
++  echo " BASE_URL       : $BASE_URL"
++  echo "--------------------------------------------------------------"
++  echo " git branch     : $GIT_BRANCH"
++  echo " git commit     : $GIT_COMMIT"
++  echo " git status     :"
++  echo "$GIT_STATUS" | sed 's/^/                  /'
++  echo "--------------------------------------------------------------"
++  echo " k6 version     : $K6_VERSION"
++  echo " MySQL version  : $MYSQL_VERSION"
++  echo " isolation      : $DB_ISOLATION"
++  echo " max_connections: $MAX_CONN"
++  echo "=============================================================="
++  echo ""
++} | tee "$LOG"
++
++# ── DB lock 카운터 before ──
++LOCK_BEFORE="$(docker exec iotl-test-mysql mysql -utest_user -ptest_pass -N -B \
++  -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_row_lock_waits','Innodb_row_lock_time','Com_select','Com_update','Com_insert','Com_commit','Com_rollback');" 2>/dev/null || echo '')"
++echo "[DB counters BEFORE]" | tee -a "$LOG"
++echo "$LOCK_BEFORE" | sed 's/^/  /' | tee -a "$LOG"
++
++# ── Web Dashboard 활성화 ──
++export K6_WEB_DASHBOARD=true
++export K6_WEB_DASHBOARD_OPEN=true
++export K6_WEB_DASHBOARD_EXPORT="$HTML"
++
++echo "" | tee -a "$LOG"
++echo "Web Dashboard: http://127.0.0.1:5665 (자동으로 열립니다)" | tee -a "$LOG"
++echo "" | tee -a "$LOG"
++
++set +e
++BASE_URL="$BASE_URL" \
++RATE="$RATE" \
++DURATION="$DURATION" \
++RUN_ID="$RUN_ID" \
++RUN_LABEL="$RUN_LABEL" \
++SUMMARY_PATH="$SUMMARY" \
++GIT_BRANCH="$GIT_BRANCH" \
++GIT_COMMIT="$GIT_COMMIT" \
++DB_INFO="MySQL $MYSQL_VERSION (max_connections=$MAX_CONN)" \
++DB_ISOLATION="$DB_ISOLATION" \
++"$K6_BIN" run \
++  --out "json=$RAW_JSON" \
++  "$ROOT/k6/trading-load.js" 2>&1 | tee -a "$LOG"
++K6_EXIT=${PIPESTATUS[0]}
++set -e
++
++# ── DB lock 카운터 after ──
++LOCK_AFTER="$(docker exec iotl-test-mysql mysql -utest_user -ptest_pass -N -B \
++  -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_row_lock_waits','Innodb_row_lock_time','Com_select','Com_update','Com_insert','Com_commit','Com_rollback');" 2>/dev/null || echo '')"
++{
++  echo ""
++  echo "[DB counters AFTER]"
++  echo "$LOCK_AFTER" | sed 's/^/  /'
++  echo ""
++  echo "[자산 보존 상태 확인] (correctness 는 JUnit 이 담당. 참고용)"
++  curl -s "$BASE_URL/perf/state?stockCode=PERF01" || true
++  echo ""
++  echo "=============================================================="
++  echo " 증적 파일"
++  echo "   raw JSON     : $RAW_JSON"
++  echo "   console log  : $LOG"
++  echo "   HTML report  : $HTML"
++  echo "   summary JSON : $SUMMARY"
++  echo "=============================================================="
++} | tee -a "$LOG"
++
++exit $K6_EXIT
+diff --git a/scripts/start-perf-server.sh b/scripts/start-perf-server.sh
+new file mode 100755
+index 0000000..6ca1316
+--- /dev/null
++++ b/scripts/start-perf-server.sh
+@@ -0,0 +1,34 @@
++#!/bin/bash
++# perf 프로파일로 앱을 기동한다 (k6 부하 테스트 대상).
++#
++# 사용법: ./scripts/start-perf-server.sh
++# 중지  : Ctrl+C
++#
++# 주의: 이 프로파일은 만료된 외부 연동(OAuth/KIS/S3/Sentry)을 되살리지 않는다.
++#       placeholder 해석용 더미값만 넣고, 스케줄러는 비활성화한다.
++set -euo pipefail
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++cd "$ROOT"
++
++# MySQL 확인
++if ! docker exec iotl-test-mysql mysql -utest_user -ptest_pass -e "SELECT 1;" >/dev/null 2>&1; then
++  echo "오류: MySQL 컨테이너(iotl-test-mysql, 3307)에 접속할 수 없습니다."
++  exit 1
++fi
++
++export DB_URL='jdbc:mysql://localhost:3307/test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul'
++export DB_USERNAME=test_user
++export DB_PASSWORD=test_pass
++export JWT_SECRET='perf-local-only-secret-key-must-be-long-enough-for-hs256-algorithm'
++# 아래는 placeholder 해석용 더미값. 스케줄러를 껐으므로 실제 호출은 없다.
++export NAVER_CLIENT_ID=perf-dummy NAVER_CLIENT_SECRET=perf-dummy
++export GOOGLE_CLIENT_ID=perf-dummy GOOGLE_CLIENT_SECRET=perf-dummy
++export KAKAO_CLIENT_ID=perf-dummy KAKAO_CLIENT_SECRET=perf-dummy
++export KIS_CLIENT_URL=http://localhost:1 KIS_CLIENT_ID=perf-dummy KIS_CLIENT_SECRET=perf-dummy
++export EXCHAGE_URL=http://localhost:1
++export NAVER_NEWS_CLIENT_ID=perf-dummy NAVER_NEWS_CLIENT_SECRET=perf-dummy
++export SENTRY_DSN=
++
++echo "perf 프로파일로 기동합니다 (포트 8081)..."
++echo "  준비되면: curl http://localhost:8081/perf/state?stockCode=PERF01"
++exec ./gradlew bootRun --args='--spring.profiles.active=perf'
+diff --git a/src/main/java/com/example/iotl/perf/PerfFixtureController.java b/src/main/java/com/example/iotl/perf/PerfFixtureController.java
+new file mode 100644
+index 0000000..14c1274
+--- /dev/null
++++ b/src/main/java/com/example/iotl/perf/PerfFixtureController.java
+@@ -0,0 +1,119 @@
++package com.example.iotl.perf;
++
++import com.example.iotl.entity.Accounts;
++import com.example.iotl.entity.Holdings;
++import com.example.iotl.entity.Stocks;
++import com.example.iotl.entity.User;
++import com.example.iotl.jwt.JWTUtil;
++import com.example.iotl.repository.AccountsRepository;
++import com.example.iotl.repository.HoldingsRepository;
++import com.example.iotl.repository.StocksRepository;
++import com.example.iotl.repository.UserRepository;
++import java.math.BigDecimal;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import lombok.RequiredArgsConstructor;
++import org.springframework.context.annotation.Profile;
++import org.springframework.transaction.annotation.Transactional;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++
++/**
++ * k6 부하 테스트 전용 fixture / 토큰 발급 엔드포인트.
++ *
++ * <p><b>{@code @Profile("perf")} 로 제한되어 운영 프로파일에서는 빈으로 등록되지 않는다.</b>
++ * 거래 로직(OrderService/TradeService/OrderMatchingService)은 일절 건드리지 않는다.
++ *
++ * <p>인증 우회 방식: 만료된 OAuth 연동을 되살리는 대신,
++ * production 과 동일한 {@link JWTUtil} 로 access 토큰을 발급한다.
++ * JWTFilter 는 access 쿠키의 JWT 만 검증하므로(OAuth 서버를 호출하지 않는다),
++ * 이 토큰으로 실제 인증 경로를 그대로 통과한다.
++ * 즉 인증 <b>필터를 우회하는 것이 아니라</b> 유효한 토큰을 로컬에서 만들어 쓴다.
++ */
++@RestController
++@RequestMapping("/perf")
++@Profile("perf")
++@RequiredArgsConstructor
++public class PerfFixtureController {
++
++    private final UserRepository userRepository;
++    private final AccountsRepository accountsRepository;
++    private final HoldingsRepository holdingsRepository;
++    private final StocksRepository stocksRepository;
++    private final JWTUtil jwtUtil;
++
++    private static final BigDecimal PRICE = new BigDecimal("1000");
++    private static final BigDecimal START_BALANCE = new BigDecimal("1000000000.00");
++    private static final int START_HOLDINGS = 1000000;
++
++    /** 부하 테스트용 사용자/종목/자산을 준비하고 access 토큰을 반환한다. */
++    @PostMapping("/setup")
++    @Transactional
++    public Map<String, Object> setup(
++        @RequestParam(defaultValue = "8") int users,
++        @RequestParam(defaultValue = "PERF01") String stockCode) {
++
++        Stocks stock = stocksRepository.findById(stockCode)
++            .orElseGet(() -> stocksRepository.save(Stocks.builder()
++                .stockCode(stockCode).stockName("perf").build()));
++
++        List<Map<String, String>> accounts = new ArrayList<>();
++        for (int i = 0; i < users; i++) {
++            String username = "perfuser" + i;
++            User u = userRepository.findByUsername(username);
++            if (u == null) {
++                u = userRepository.save(User.builder()
++                    .username(username).name(username).role("ROLE_USER")
++                    .email(username + "@perf.local").build());
++            }
++            final User user = u;
++            if (accountsRepository.findByUserWithPessimisticLock(user).isEmpty()) {
++                accountsRepository.save(Accounts.builder().user(user)
++                    .balance(START_BALANCE).realizedProfit(BigDecimal.ZERO).build());
++            }
++            if (holdingsRepository.findByUserAndStock(user, stock).isEmpty()) {
++                holdingsRepository.save(Holdings.builder().user(user).stock(stock)
++                    .quantity(START_HOLDINGS).averageBuyPrice(PRICE).build());
++            }
++            // production 과 동일한 JWTUtil 로 access 토큰 발급 (24시간)
++            String token = jwtUtil.createJwt("access", username, "ROLE_USER",
++                24 * 60 * 60 * 1000L);
++            Map<String, String> entry = new LinkedHashMap<>();
++            entry.put("username", username);
++            entry.put("token", token);
++            accounts.add(entry);
++        }
++
++        Map<String, Object> out = new LinkedHashMap<>();
++        out.put("stockCode", stockCode);
++        out.put("price", PRICE);
++        out.put("users", accounts);
++        return out;
++    }
++
++    /** 부하 테스트 후 정합성 확인용 집계. k6 측정 자체에는 쓰지 않는다. */
++    @GetMapping("/state")
++    @Transactional(readOnly = true)
++    public Map<String, Object> state(@RequestParam(defaultValue = "PERF01") String stockCode) {
++        Map<String, Object> out = new LinkedHashMap<>();
++        long totalHoldings = 0;
++        BigDecimal totalBalance = BigDecimal.ZERO;
++        for (Holdings h : holdingsRepository.findAll()) {
++            if (h.getStock().getStockCode().equals(stockCode)) {
++                totalHoldings += h.getQuantity();
++            }
++        }
++        for (Accounts a : accountsRepository.findAll()) {
++            totalBalance = totalBalance.add(a.getBalance());
++        }
++        out.put("stockCode", stockCode);
++        out.put("totalHoldings", totalHoldings);
++        out.put("totalBalance", totalBalance.toPlainString());
++        return out;
++    }
++}
+diff --git a/src/main/java/com/example/iotl/perf/PerfSchedulingDisabler.java b/src/main/java/com/example/iotl/perf/PerfSchedulingDisabler.java
+new file mode 100644
+index 0000000..6f4dc81
+--- /dev/null
++++ b/src/main/java/com/example/iotl/perf/PerfSchedulingDisabler.java
+@@ -0,0 +1,69 @@
++package com.example.iotl.perf;
++
++import java.util.concurrent.ScheduledFuture;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++import org.springframework.context.annotation.Primary;
++import org.springframework.context.annotation.Profile;
++import org.springframework.scheduling.Trigger;
++import org.springframework.scheduling.TaskScheduler;
++import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
++import java.time.Duration;
++import java.time.Instant;
++
++/**
++ * perf 프로파일에서 @Scheduled 작업이 실제로 실행되지 않게 한다.
++ *
++ * <p>이 프로젝트에는 @Scheduled 가 7개 있고, 그중 ChartScheduler 는 30초마다
++ * KIS 외부 API 를 호출한다. 부하 측정 중 이런 호출이 섞이면 측정이 오염된다.
++ *
++ * <p>스케줄러 클래스 자체는 수정하지 않는다. TaskScheduler 를 아무것도 실행하지
++ * 않는 구현으로 교체해 등록만 되고 실행은 되지 않게 한다.
++ */
++@Configuration
++@Profile("perf")
++public class PerfSchedulingDisabler {
++
++    @Bean
++    @Primary
++    public TaskScheduler taskScheduler() {
++        return new NoOpTaskScheduler();
++    }
++
++    /** 어떤 작업도 실행하지 않는 TaskScheduler. */
++    static class NoOpTaskScheduler extends ThreadPoolTaskScheduler {
++
++        NoOpTaskScheduler() {
++            setPoolSize(1);
++            setThreadNamePrefix("perf-noop-scheduler-");
++            initialize();
++        }
++
++        @Override
++        public ScheduledFuture<?> schedule(Runnable task, Trigger trigger) {
++            return null;   // 실행하지 않는다
++        }
++
++        @Override
++        public ScheduledFuture<?> scheduleAtFixedRate(Runnable task, Duration period) {
++            return null;
++        }
++
++        @Override
++        public ScheduledFuture<?> scheduleAtFixedRate(Runnable task, Instant startTime,
++            Duration period) {
++            return null;
++        }
++
++        @Override
++        public ScheduledFuture<?> scheduleWithFixedDelay(Runnable task, Duration delay) {
++            return null;
++        }
++
++        @Override
++        public ScheduledFuture<?> scheduleWithFixedDelay(Runnable task, Instant startTime,
++            Duration delay) {
++            return null;
++        }
++    }
++}
+diff --git a/src/main/resources/application-perf.yml b/src/main/resources/application-perf.yml
+new file mode 100644
+index 0000000..aaef74e
+--- /dev/null
++++ b/src/main/resources/application-perf.yml
+@@ -0,0 +1,61 @@
++# k6 API 부하 테스트 전용 프로파일.
++#
++# 목적: 거래 API 만 로컬에서 실행 가능하게 하는 최소 구성.
++# production 거래 로직은 이 프로파일로 바뀌지 않는다.
++#
++# 만료된 외부 연동(OAuth/KIS/S3/Sentry)은 되살리지 않는다.
++# placeholder 해석만 되도록 더미값을 주고, 실제 호출은 스케줄러를 꺼서 막는다.
++
++spring:
++  datasource:
++    url: jdbc:mysql://localhost:3307/test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
++    username: test_user
++    password: test_pass
++    driver-class-name: com.mysql.cj.jdbc.Driver
++    hikari:
++      maximum-pool-size: ${PERF_POOL_SIZE:100}
++      minimum-idle: 10
++      connection-timeout: 30000
++
++  jpa:
++    hibernate:
++      ddl-auto: none
++    open-in-view: false
++    show-sql: false
++
++  flyway:
++    enabled: false
++
++  task:
++    scheduling:
++      pool:
++        size: 1
++
++# 8080 은 로컬의 다른 컨테이너가 쓰고 있어 충돌한다. perf 전용 포트를 쓴다.
++server:
++  port: ${PERF_PORT:8081}
++
++logging:
++  level:
++    root: WARN
++    com.example.iotl: WARN
++    org.hibernate.SQL: "off"
++    org.springframework.security: WARN
++    org.springframework.web: WARN
++
++# 스케줄러 비활성화.
++# ChartScheduler 가 30초마다 KIS 를 호출해 부하 측정을 오염시킨다(@Scheduled 7개).
++# 스케줄러 클래스는 수정하지 않고, 이 프로파일에서만 자동 실행을 끈다.
++perf:
++  schedulers-disabled: true
++
++# /perf/** (fixture·토큰 발급)만 인증 없이 접근 가능하게 한다.
++# 거래 API(/api/orders)는 그대로 JWT 인증을 거친다.
++# 이 목록은 PermitAllPathProperties 가 읽는 기존 설정 키를 그대로 쓴다.
++permit-all-paths:
++  paths:
++    - /auth/**
++    - /perf/**
++    - /swagger-ui/**
++    - /swagger-ui.html
++    - /v3/api-docs/**
