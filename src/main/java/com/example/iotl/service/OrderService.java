@@ -71,9 +71,23 @@ public class OrderService {
 
         // ======== 매도 주문일 때 보유 수량 체크 =========
         if (requestDto.getOrderType() == Order.OrderType.SELL) {
-            Holdings holdings = holdingsRepository.findByUserAndStock(user, stocks)
+            // [수정안 D] 엔티티가 아니라 quantity 스칼라만 조회한다.
+            //
+            // 엔티티로 조회하면 Holdings 가 영속성 컨텍스트에 managed 상태로 올라가고,
+            // 같은 트랜잭션의 체결 단계에서 PESSIMISTIC_WRITE 로 재조회해도
+            // 1차 캐시의 낡은 값이 반환된다(PersistenceContextProbeTest 실측:
+            // managed=100 / DB=93 / 잠금조회 후=100). 그 값으로 갱신하면
+            // 다른 트랜잭션의 커밋이 덮어써진다(lost update).
+            //
+            // 스칼라 조회는 엔티티를 로드하지 않으므로, 체결 단계의 잠금 조회가
+            // Holdings 엔티티의 첫 load 가 되어 DB 최신값을 읽는다.
+            //
+            // 이 검증은 빠른 실패를 위한 advisory validation 이다.
+            // 실제 자산 변경 판단은 체결 단계의 잠금 조회가 authoritative 하다.
+            int currentQuantity = holdingsRepository
+                .findQuantityByUserAndStock(user, stocks)
                 .orElseThrow(() -> new IllegalStateException("해당 종목을 보유하고 있지 않습니다."));
-            if (holdings.getQuantity() < requestDto.getQuantity()) {
+            if (currentQuantity < requestDto.getQuantity()) {
                 throw new IllegalStateException("보유 수량보다 많은 매도 주문은 불가합니다.");
             }
         }

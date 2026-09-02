@@ -215,6 +215,60 @@ class PersistenceContextProbeTest extends TradingSliceTest {
         RunContext.append("seed1000_investigation.csv", rec);
     }
 
+    @Test
+    @DisplayName("[D 적용 검증] 실제 placeOrder 경로에서 stale managed 가 사라졌는가")
+    void afterFixD_realPathHasNoStaleManagedEntity() {
+        Map<String, String> observed = new LinkedHashMap<>();
+
+        txTemplate.execute(status -> {
+            // OrderService.placeOrder 의 SELL 사전검증과 동일한 호출
+            int qty = holdingsRepository.findQuantityByUserAndStock(owner, stock).orElseThrow();
+            observed.put("1_scalar_quantity", String.valueOf(qty));
+
+            // 사전검증 후 Holdings 엔티티가 영속성 컨텍스트에 있는가?
+            Holdings probe = em.getReference(Holdings.class, holdingsIdOf());
+            boolean containsBeforeLock = em.contains(probe) && isInitialized(probe);
+            observed.put("2_pc_contains_entity_after_scalar",
+                String.valueOf(containsBeforeLock));
+
+            // 다른 트랜잭션이 변경 후 커밋
+            commitInOtherTx();
+            observed.put("3_db_after_other_commit", String.valueOf(readViaJdbc()));
+
+            // 체결 단계의 잠금 조회
+            Holdings locked = holdingsRepository
+                .findByUserAndStockWithPessimisticLock(owner, stock).orElseThrow();
+            observed.put("4_locking_entity_read", String.valueOf(locked.getQuantity()));
+            observed.put("5_raw_jdbc", String.valueOf(readViaJdbc()));
+            observed.put("6_pc_contains_after_lock", String.valueOf(em.contains(locked)));
+            return null;
+        });
+
+        System.out.println("\n===== [D 적용 검증] 실제 placeOrder 경로 =====");
+        observed.forEach((k, v) -> System.out.printf("  %-36s %s%n", k, v));
+        boolean fixed = observed.get("4_locking_entity_read").equals(observed.get("5_raw_jdbc"));
+        System.out.println(fixed
+            ? ">>> 잠금 조회가 DB 최신값을 본다. 확정 원인 경로가 제거됐다."
+            : ">>> 여전히 stale 값을 본다. 수정이 효과 없다.");
+        System.out.println("=============================================\n");
+
+        Map<String, String> rec = RunContext.base("FIX_D_PROBE", 2, 1);
+        rec.putAll(observed);
+        rec.put("verdict", fixed ? "원인 경로 제거됨" : "미해결");
+        RunContext.append("fix_d_verification.csv", rec);
+    }
+
+    private Long holdingsIdOf() {
+        return em.createQuery(
+                "SELECT h.holdingsId FROM Holdings h WHERE h.user = :u AND h.stock = :s",
+                Long.class)
+            .setParameter("u", owner).setParameter("s", stock).getSingleResult();
+    }
+
+    private boolean isInitialized(Object entity) {
+        return org.hibernate.Hibernate.isInitialized(entity);
+    }
+
     /** 별도 스레드의 독립 트랜잭션에서 Holdings 를 변경하고 커밋한다. */
     private void commitInOtherTx() {
         ExecutorService pool = Executors.newSingleThreadExecutor();
