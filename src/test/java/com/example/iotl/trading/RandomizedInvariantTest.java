@@ -224,7 +224,7 @@ class RandomizedInvariantTest extends TradingSliceTest {
         for (Op op : plan) {
             User u = users.get(Integer.parseInt(op.userTag().substring(1)));
             pool.submit(() -> {
-                String res;
+                String res = "UNKNOWN";
                 try {
                     OrderRequestDto d = new OrderRequestDto();
                     d.setStockCode(stock.getStockCode());
