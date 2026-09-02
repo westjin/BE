@@ -317,6 +317,24 @@ class RandomizedInvariantTest extends TradingSliceTest {
             v.add("HOLDINGS_ROW_COUNT:actual=" + allHoldings.size()
                 + " expected=" + users.size());
         }
+        // [oracle 검증] 이 종목의 Holdings 행이 참가자 것만인지 확인한다.
+        java.util.Set<Long> participantIds = new java.util.HashSet<>();
+        for (User u : users) participantIds.add(u.getUserId());
+        long foreignRows = allHoldings.stream()
+            .filter(h -> !participantIds.contains(h.getUser().getUserId())).count();
+        if (foreignRows > 0) {
+            v.add("ORACLE_FOREIGN_HOLDINGS:" + foreignRows);
+        }
+        // [oracle 검증] 참가자가 이 종목 외 다른 종목 Holdings 를 갖게 됐는지 확인.
+        Long otherStockRows = em.createQuery(
+                "SELECT COUNT(h) FROM Holdings h WHERE h.user.userId IN :ids "
+                    + "AND h.stock.stockCode <> :c", Long.class)
+            .setParameter("ids", participantIds)
+            .setParameter("c", stock.getStockCode())
+            .getSingleResult();
+        if (otherStockRows > 0) {
+            v.add("ORACLE_OTHER_STOCK_HOLDINGS:" + otherStockRows);
+        }
         int expectedTotalHoldings = START_HOLDINGS * users.size();
         int tradedQty = trades.stream().mapToInt(Trade::getExecutedQuantity).sum();
         // Trade 는 newOrder 한쪽에만 기록된다. orderType 별로 나눠 봐야
