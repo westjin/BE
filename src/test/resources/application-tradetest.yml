@@ -8,7 +8,13 @@ spring:
     password: test_pass
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: 20   # 동시 체결 스레드가 커넥션을 기다리다 직렬화되지 않도록 충분히 확보
+      # 메인 비교 실험에서는 커넥션 풀 자체가 병목이 되지 않도록
+      # 최대 요청 수(100)보다 충분히 크게 잡는다.
+      # MySQL max_connections = 151 (실측)이므로 120 은 안전 범위.
+      # pool=20 조건은 보조 실험(application-tradetest-pool20.yml)으로 분리한다.
+      maximum-pool-size: ${BENCH_POOL_SIZE:120}
+      minimum-idle: 10
+      connection-timeout: 30000
       auto-commit: false
 
   jpa:
