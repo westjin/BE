@@ -258,6 +258,76 @@ class PersistenceContextProbeTest extends TradingSliceTest {
         RunContext.append("fix_d_verification.csv", rec);
     }
 
+    @Test
+    @DisplayName("[Accounts 경로] User 조회가 Accounts 를 managed 로 만드는가")
+    void userLoadEagerlyManagesAccounts() {
+        Map<String, String> observed = new LinkedHashMap<>();
+
+        txTemplate.execute(status -> {
+            // OrderService.placeOrder 첫 줄과 동일: findByUsername 으로 User 조회
+            User u = userRepository.findByUsername(owner.getUsername());
+            observed.put("1_user_loaded", u == null ? "null" : "ok");
+
+            // User.account 는 @OneToOne(mappedBy) 이고 fetch 미지정 -> 기본 EAGER
+            // 즉 User 조회만으로 Accounts 가 함께 로드될 수 있다.
+            Accounts acc = u.getAccount();
+            boolean managed = acc != null && em.contains(acc);
+            observed.put("2_accounts_managed_after_user_load", String.valueOf(managed));
+            observed.put("3_balance_in_pc",
+                acc == null ? "null" : acc.getBalance().toPlainString());
+
+            // 다른 트랜잭션이 잔액을 바꾸고 커밋
+            commitBalanceInOtherTx();
+            observed.put("4_db_after_other_commit", String.valueOf(readBalanceViaJdbc()));
+
+            // 체결 단계와 동일하게 잠금 조회
+            Accounts locked = accountsRepository.findByUserWithPessimisticLock(owner)
+                .orElseThrow();
+            observed.put("5_locking_read", locked.getBalance().toPlainString());
+            observed.put("6_raw_jdbc", String.valueOf(readBalanceViaJdbc()));
+            return null;
+        });
+
+        System.out.println("\n===== [Accounts 경로] User EAGER 로딩 =====");
+        observed.forEach((k, v) -> System.out.printf("  %-40s %s%n", k, v));
+        String lock = observed.get("5_locking_read");
+        String db = observed.get("6_raw_jdbc");
+        boolean stale = !lock.startsWith(db.split("\\.")[0]);
+        System.out.println(stale
+            ? ">>> 잠금 조회가 낡은 값을 본다. Holdings 와 동일한 메커니즘이 Accounts 에도 있다."
+            : ">>> 잠금 조회가 최신값을 본다. Accounts 는 이 경로가 아니다.");
+        System.out.println("==========================================\n");
+
+        Map<String, String> rec = RunContext.base("ACCOUNTS_PATH_PROBE", 2, 1);
+        rec.putAll(observed);
+        RunContext.append("fix_d_verification.csv", rec);
+    }
+
+    private void commitBalanceInOtherTx() {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            pool.submit(() -> txTemplate.execute(st -> {
+                Accounts a = accountsRepository.findByUserWithPessimisticLock(owner).orElseThrow();
+                a.setBalance(a.getBalance().subtract(new BigDecimal("5000.00")));
+                accountsRepository.saveAndFlush(a);
+                return null;
+            })).get(20, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new IllegalStateException("별도 트랜잭션 실패", e);
+        } finally { pool.shutdown(); }
+    }
+
+    private String readBalanceViaJdbc() {
+        try (var conn = dataSource.getConnection(); Statement st = conn.createStatement()) {
+            try (ResultSet rs = st.executeQuery(
+                "SELECT balance FROM accounts WHERE user_id = " + owner.getUserId())) {
+                return rs.next() ? rs.getString(1) : "-1";
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("JDBC 조회 실패", e);
+        }
+    }
+
     private Long holdingsIdOf() {
         return em.createQuery(
                 "SELECT h.holdingsId FROM Holdings h WHERE h.user = :u AND h.stock = :s",

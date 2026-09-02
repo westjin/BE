@@ -343,9 +343,20 @@ class Seed1000ReplayTest extends TradingSliceTest {
             long trades = tradeRepository.count();
             if (h != expectedHoldings || b.compareTo(expectedBalance) != 0) {
                 violations++;
+                StringBuilder per = new StringBuilder();
+                for (User u : e.users) {
+                    BigDecimal ub = accountsRepository.findAll().stream()
+                        .filter(a -> a.getUser().getUserId().equals(u.getUserId()))
+                        .findFirst().map(Accounts::getBalance).orElse(BigDecimal.ZERO);
+                    int uh = holdingsRepository.findByUserAndStock(u, e.stock)
+                        .map(Holdings::getQuantity).orElse(-1);
+                    per.append(u.getName()).append("[h").append(uh - START_HOLDINGS)
+                       .append(" b").append(ub.subtract(START_BALANCE).toPlainString())
+                       .append("] ");
+                }
                 deltas.add("run" + i + " holdingsDelta=" + (h - expectedHoldings)
                     + " balanceDelta=" + b.subtract(expectedBalance).toPlainString()
-                    + " trades=" + trades);
+                    + " trades=" + trades + " | " + per);
             }
         }
 
