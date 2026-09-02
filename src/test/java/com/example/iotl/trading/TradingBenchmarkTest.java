@@ -378,13 +378,8 @@ class TradingBenchmarkTest extends TradingSliceTest {
         rec.put("executed_quantity_sum", String.valueOf(r.executedQtySum));
         rec.put("fill_rate_pct", String.format("%.1f", 100.0 * r.tradeCount / r.n));
         rec.put("total_duration_ms", String.valueOf(r.totalMs));
-        // 요청 처리량: 실패 포함 전체 요청 기준(부하 소화 속도)
         rec.put("throughput_req_per_sec",
             r.totalMs > 0 ? String.format("%.2f", r.n * 1000.0 / r.totalMs) : "N/A");
-        // 체결 처리량: 실제로 성사된 거래 기준. 실패가 많으면 요청 처리량이 높아도
-        // 체결 처리량은 낮다. 후보 비교에는 이쪽이 의미 있다.
-        rec.put("fill_throughput_per_sec",
-            r.totalMs > 0 ? String.format("%.2f", r.tradeCount * 1000.0 / r.totalMs) : "N/A");
         rec.put("ok_avg_ms", BenchmarkSupport.na(r.okAvg));
         rec.put("ok_p50_ms", BenchmarkSupport.na(r.okP50));
         rec.put("ok_p95_ms", BenchmarkSupport.na(r.okP95));
