@@ -72,4 +72,7 @@ tasks.named('test') {
 		exceptionFormat = 'full'
 		events 'passed', 'failed', 'skipped'
 	}
+	// 벤치마크 결과가 어느 실험 후보의 수치인지 표에 남기기 위해
+	// -Dbench.variant 를 테스트 JVM 으로 전달한다.
+	systemProperty 'bench.variant', System.getProperty('bench.variant', 'BASE(대책없음)')
 }
