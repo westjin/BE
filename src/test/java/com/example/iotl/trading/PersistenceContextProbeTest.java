@@ -303,6 +303,59 @@ class PersistenceContextProbeTest extends TradingSliceTest {
         RunContext.append("fix_d_verification.csv", rec);
     }
 
+    @Test
+    @DisplayName("[LAZY 검증] fetch=LAZY 선언이 실제로 Accounts preload 를 막는가")
+    void lazyFetchActuallyPreventsAccountsPreload() {
+        Map<String, String> observed = new LinkedHashMap<>();
+
+        txTemplate.execute(status -> {
+            // OrderService.placeOrder:44 와 동일
+            User u = userRepository.findByUsername(owner.getUsername());
+
+            // (1) provider 가 실제로 account 를 로드했는가?
+            //     선언만 믿지 않고 PersistenceUnitUtil 로 측정한다.
+            var puu = em.getEntityManagerFactory().getPersistenceUnitUtil();
+            observed.put("1_isLoaded_account", String.valueOf(puu.isLoaded(u, "account")));
+
+            // (2) Accounts 가 영속성 컨텍스트에 managed 인가?
+            Accounts accRef = u.getAccount();
+            observed.put("2_account_ref_class",
+                accRef == null ? "null" : accRef.getClass().getSimpleName());
+            observed.put("3_em_contains_account",
+                String.valueOf(accRef != null && em.contains(accRef)));
+            observed.put("4_hibernate_initialized",
+                String.valueOf(accRef != null
+                    && org.hibernate.Hibernate.isInitialized(accRef)));
+
+            // (3) 다른 트랜잭션이 balance 를 바꾸고 커밋
+            commitBalanceInOtherTx();
+            observed.put("5_db_after_other_commit", readBalanceViaJdbc());
+
+            // (4) 체결 단계와 동일한 잠금 조회
+            Accounts locked = accountsRepository.findByUserWithPessimisticLock(owner)
+                .orElseThrow();
+            observed.put("6_locking_read", locked.getBalance().toPlainString());
+            observed.put("7_raw_jdbc", readBalanceViaJdbc());
+            return null;
+        });
+
+        System.out.println("\n===== [LAZY 검증] User.account fetch=LAZY =====");
+        observed.forEach((k, v) -> System.out.printf("  %-32s %s%n", k, v));
+        BigDecimal lock = new BigDecimal(observed.get("6_locking_read"));
+        BigDecimal db = new BigDecimal(observed.get("7_raw_jdbc"));
+        boolean fixed = lock.compareTo(db) == 0;
+        System.out.println(fixed
+            ? ">>> 잠금 조회가 DB 최신값을 본다. LAZY 가 실제로 preload 를 막았다."
+            : ">>> 여전히 낡은 값을 본다. LAZY 선언만으로는 막히지 않는다.");
+        System.out.println("   (mappedBy 인 @OneToOne 은 provider 가 LAZY 를 무시할 수 있다)");
+        System.out.println("==============================================\n");
+
+        Map<String, String> rec = RunContext.base("LAZY_FETCH_PROBE", 2, 1);
+        rec.putAll(observed);
+        rec.put("verdict", fixed ? "LAZY 유효" : "LAZY 무효");
+        RunContext.append("fix_e_verification.csv", rec);
+    }
+
     private void commitBalanceInOtherTx() {
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
