@@ -66,4 +66,10 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 재현 테스트의 진단 출력(표)을 콘솔에서 보기 위해 stdout 을 노출한다.
+	testLogging {
+		showStandardStreams = true
+		exceptionFormat = 'full'
+		events 'passed', 'failed', 'skipped'
+	}
 }

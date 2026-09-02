@@ -1,0 +1,33 @@
+# 거래 정합성 재현 테스트 전용 프로파일.
+# 전체 ApplicationContext(OAuth/KIS/JWT placeholder)를 띄우지 않고
+# JPA 슬라이스만으로 실제 MySQL(3307)에 붙기 위한 최소 설정.
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/test_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
+    username: test_user
+    password: test_pass
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20   # 동시 체결 스레드가 커넥션을 기다리다 직렬화되지 않도록 충분히 확보
+      auto-commit: false
+
+  jpa:
+    hibernate:
+      ddl-auto: none          # 운영 스키마(V1__init.sql)를 그대로 사용
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: false
+
+  sql:
+    init:
+      mode: never
+
+logging:
+  level:
+    org.hibernate.SQL: "off"
+    org.hibernate.orm.jdbc.bind: "off"
