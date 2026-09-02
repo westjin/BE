@@ -158,11 +158,16 @@ trade executed rate, retry per successful trade 등)는 **전부 N/A** 이며 �
 | S3 N=100 deadlock | 0 | **0** | `performance_s3.csv` |
 | S4 성공 | 25/40 | **40/40** | `performance_s4.csv` |
 | S4 deadlock | 0 | **0** | `performance_s4.csv` |
-| **자산 보존 (randomized)** | **N/A (미측정)** | **위반 40건 관측** | `final_correctness.csv` C7 |
+| **자산 보존 (randomized)** | **위반 37~40건** | **위반 40건** | `final_correctness.csv` C7 |
 
-> Before 의 자산 보존 항목이 N/A 인 이유: C7 은 최종 검증 단계에서 처음 도입했고
-> 대책 없는 상태에서는 측정하지 않았다. **B2 가 이 결함을 만들었다는 뜻이 아니며,
-> 기존에도 있었는지는 측정된 바 없다.** 추정하지 않는다.
+> **정정(추가 측정 완료)**: 이 항목은 최초 보고 시 "Before N/A"로 기록했으나,
+> 이후 동일 seed·동일 테스트 코드로 BASE 브랜치(`attrib/base-comparison`)를 실행해
+> **개선 전에도 20개 seed 전부에서 위반이 발생함**을 확인했다.
+> 상세는 `SEED1000-INVESTIGATION.md` 참조.
+>
+> 위반 규모는 BASE 가 더 크다: Trade 건수 139~240(B2 는 17~22),
+> Holdings 차이 -80~+13(B2 는 +2~+11). BASE 는 주식이 **늘어나는**(복제) 경우까지 있다.
+> **B2 는 자산 복제는 막았으나 자산 감소 경로는 막지 못했다.**
 
 ---
 
