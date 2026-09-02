@@ -6,7 +6,10 @@ import com.example.iotl.entity.Order.OrderType;
 import com.example.iotl.entity.User;
 import java.math.BigDecimal;
 import java.util.List;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -39,6 +42,37 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         @Param("price") BigDecimal price,
         @Param("excludeOrderId") Long excludeOrderId,
         @Param("excludeUserId") Long excludeUserId);
+
+    /**
+     * [후보 A] 우선순위가 가장 높은 후보 1건만 비관적 락으로 선점한다.
+     *
+     * <p>전체 매칭 리스트를 잠그지 않고 1건만 잠근다. newOrder 에 잔량이 남으면
+     * 호출자가 이 메서드를 다시 호출해 "다음 1건"을 가져간다.
+     *
+     * <p>정렬은 가격·시간 우선 원칙을 따르며, created_at 이 동일할 때는
+     * order_id 를 tie-breaker 로 사용해 순서를 결정론적으로 만든다.
+     *
+     * <p>락 범위 근거(docs/experiments/EXPLAIN-baseline.md):
+     * idx_orders_matching 이 (stock_code, order_type, price, ...) 순이므로
+     * 락 경합은 "동일 종목 + 동일 가격" 버킷으로 한정된다.
+     * 다른 가격 버킷은 대기 없이 진행됨을 행동 측정으로 확인했다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o "
+        + "WHERE o.status IN ('PENDING', 'PARTIAL') "
+        + "AND o.orderType = :orderType "
+        + "AND o.stock.stockCode = :stockCode "
+        + "AND o.price = :price "
+        + "AND o.id <> :excludeOrderId "
+        + "AND o.user.userId <> :excludeUserId "
+        + "AND o.quantity > 0 "
+        + "ORDER BY o.createdAt ASC, o.id ASC")
+    List<Order> lockTopMatchingOrders(@Param("orderType") OrderType orderType,
+        @Param("stockCode") String stockCode,
+        @Param("price") BigDecimal price,
+        @Param("excludeOrderId") Long excludeOrderId,
+        @Param("excludeUserId") Long excludeUserId,
+        Pageable pageable);
 
     // 2. 사용자 주문 내역 - 대기 중(PENDING)
     List<Order> findByUserAndStock_StockCodeAndStatus(User user, String stockCode,
