@@ -7,6 +7,7 @@ import com.example.iotl.entity.User;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -39,6 +40,31 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         @Param("price") BigDecimal price,
         @Param("excludeOrderId") Long excludeOrderId,
         @Param("excludeUserId") Long excludeUserId);
+
+    /**
+     * [B2] 조건부 UPDATE 로 주문 수량을 원자적으로 차감한다.
+     *
+     * <p>WHERE 절이 "아직 체결 가능하고 잔량이 예상과 같은가"를 DB 레벨에서
+     * 원자적으로 판정한다. 조건 불충족 시 <b>영향 행 0</b> 을 반환하며,
+     * 이는 오류가 아니라 "다른 트랜잭션이 먼저 소비함"이라는 정상 경합 결과다.
+     *
+     * <p>상태를 SET 안의 CASE 로 계산하지 않는 이유: MySQL 은 SET 절을
+     * 왼쪽에서 오른쪽으로 평가하므로, quantity 를 먼저 차감하면 status 계산
+     * 시점에 이미 값이 바뀌어 항상 PARTIAL 로 잘못 판정된다(1차 실험에서 실측).
+     *
+     * <p>clearAutomatically 를 쓰지 않는 이유는 B2-5 참조.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Order o SET "
+        + "o.quantity = o.quantity - :qty, "
+        + "o.status = :newStatus "
+        + "WHERE o.id = :orderId "
+        + "AND o.status IN ('PENDING', 'PARTIAL') "
+        + "AND o.quantity = :expectedQty")
+    int consumeQuantity(@Param("orderId") Long orderId,
+        @Param("qty") int qty,
+        @Param("expectedQty") int expectedQty,
+        @Param("newStatus") Order.OrderStatus newStatus);
 
     // 2. 사용자 주문 내역 - 대기 중(PENDING)
     List<Order> findByUserAndStock_StockCodeAndStatus(User user, String stockCode,

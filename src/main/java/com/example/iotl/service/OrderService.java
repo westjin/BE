@@ -14,7 +14,8 @@ import com.example.iotl.repository.HoldingsRepository;
 import com.example.iotl.repository.OrderRepository;
 import com.example.iotl.repository.StocksRepository;
 import com.example.iotl.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,7 +34,26 @@ public class OrderService {
     private final TradeService tradeService;
     private final OrderMatchingService orderMatchingService;
 
-    @Transactional
+    /**
+     * [B2-2] 이 트랜잭션에만 READ_COMMITTED 를 적용한다.
+     *
+     * <p>왜 이 트랜잭션에서 READ COMMITTED 가 필요한가:
+     * 매칭은 "후보를 읽고 → CAS 로 소비를 시도하고 → 실패하면 다음 후보를 다시 읽는"
+     * 반복 구조다. REPEATABLE READ 에서는 일반 SELECT 가 트랜잭션 첫 읽기 시점의
+     * 스냅샷을 계속 사용하므로, 재조회를 해도 <b>이미 소비된 후보가 그대로 다시 나온다</b>
+     * (RepeatableReadSnapshotProbeTest 로 실측). 매 SELECT 마다 새 스냅샷이 필요하다.
+     *
+     * <p>MySQL 전역 격리수준은 바꾸지 않는다. 이 경로에만 적용한다.
+     *
+     * <p>부작용 검토(B2-3): 이 경로의 조회 중 스냅샷 일관성을 필요로 하는 것은 없다.
+     * Holdings/Accounts 체결 조회는 PESSIMISTIC_WRITE 잠금 읽기라 격리수준과 무관하게
+     * 항상 최신 커밋을 읽고, User/Stocks 는 트랜잭션 중 1회만 읽는 마스터성 데이터다.
+     *
+     * <p>애노테이션을 jakarta -> Spring 으로 교체한 이유: jakarta.transaction.Transactional
+     * 에는 isolation 속성이 없다. TransactionTemplate 를 쓰면 메서드 전체를 콜백으로
+     * 감싸야 해 기존 구조 변경이 크므로, 선언적 애노테이션 교체를 택했다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponseDto placeOrder(String username, OrderRequestDto requestDto) {
 
         System.out.println("🟢 orderType: " + requestDto.getOrderType());

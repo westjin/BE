@@ -45,6 +45,7 @@ public class OrderMatchingService {
             : OrderType.BUY;
 
         int iterations = 0;
+        int consumedRetries = 0;
         while (newOrder.getQuantity() > 0 && iterations++ < MAX_MATCH_ITERATIONS) {
             Order candidate = nextCandidate(newOrder, oppositeType);
             if (candidate == null) {
@@ -52,7 +53,22 @@ public class OrderMatchingService {
             }
 
             int before = newOrder.getQuantity();
-            tradeService.trade(newOrder, candidate);
+            TradeResult result = tradeService.trade(newOrder, candidate);
+
+            if (result.isBusinessFailure()) {
+                // 자산 부족은 재시도해도 해결되지 않는다. 매칭을 중단한다.
+                break;
+            }
+            if (result.isRetriable()) {
+                // [B2-1] 정상 경합: 다른 트랜잭션이 후보를 먼저 소비했다.
+                // 예외가 아니므로 rollback-only 가 되지 않고, 다음 후보로 진행할 수 있다.
+                // [B2-2] READ_COMMITTED 이므로 재조회가 최신 커밋을 본다.
+                consumedRetries++;
+                if (consumedRetries > MAX_MATCH_ITERATIONS) {
+                    break;
+                }
+                continue;
+            }
 
             // 방어: 체결이 잔량을 줄이지 못했다면 무한 루프가 되므로 중단한다.
             if (newOrder.getQuantity() >= before) {
