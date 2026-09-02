@@ -27,6 +27,12 @@ public class TradeService {
 
     @Transactional
     public void trade(Order newOrder, Order matchedOrder) {
+        // 0. [A2] 상태 재검증 가드.
+        //    비관적 락으로 대기했다가 진입한 트랜잭션은, 앞선 트랜잭션이
+        //    이미 소진한 주문을 들고 있을 수 있으므로 여기서 걸러낸다.
+        assertMatchable(matchedOrder, "상대");
+        assertMatchable(newOrder, "신규");
+
         // 1. 매수/매도 주문 판별
         Order buyOrder = (newOrder.getOrderType() == OrderType.BUY) ? newOrder : matchedOrder;
         Order sellOrder = (newOrder.getOrderType() == OrderType.SELL) ? newOrder : matchedOrder;
@@ -116,6 +122,18 @@ public class TradeService {
             .build();
 
         tradeRepository.save(tradeRecord);
+    }
+
+    /** [A2] 주문이 아직 체결 가능한 상태인지 확인한다. */
+    private void assertMatchable(Order order, String label) {
+        if (order.getStatus() != OrderStatus.PENDING
+            && order.getStatus() != OrderStatus.PARTIAL) {
+            throw new IllegalStateException(
+                label + " 주문이 이미 체결 불가 상태입니다: " + order.getStatus());
+        }
+        if (order.getQuantity() <= 0) {
+            throw new IllegalStateException(label + " 주문의 잔량이 없습니다.");
+        }
     }
 
     public List<TradeDto> getTradesByUserAndStock(User user, String stockCode) {

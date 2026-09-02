@@ -94,7 +94,7 @@ class ExcludeOrderIdRedundancyProbeTest extends TradingSliceTest {
 
         // excludeOrderId 를 무력화(-1)하고, oppositeType=SELL 로만 조회한다.
         List<Order> candidates = orderRepository.findMatchingOrders(
-            OrderType.SELL, stock.getStockCode(), PRICE, NO_EXCLUDE, alice.getUserId());
+            OrderType.SELL, stock.getStockCode(), PRICE, alice.getUserId());
 
         System.out.println("\n===== [A2-1] BUY 신규 주문의 후보 조회 =====");
         System.out.println("신규 BUY orderId      = " + aliceBuy.getId() + " (alice)");
@@ -119,7 +119,7 @@ class ExcludeOrderIdRedundancyProbeTest extends TradingSliceTest {
         Order bobBuy = save(bob, OrderType.BUY, 5);
 
         List<Order> candidates = orderRepository.findMatchingOrders(
-            OrderType.BUY, stock.getStockCode(), PRICE, NO_EXCLUDE, alice.getUserId());
+            OrderType.BUY, stock.getStockCode(), PRICE, alice.getUserId());
 
         System.out.println("\n===== [A2-1] SELL 신규 주문의 후보 조회 =====");
         System.out.println("신규 SELL orderId     = " + aliceSell.getId() + " (alice)");
@@ -142,9 +142,9 @@ class ExcludeOrderIdRedundancyProbeTest extends TradingSliceTest {
         save(bob, OrderType.SELL, 2);
 
         List<Order> withExclude = orderRepository.findMatchingOrders(
-            OrderType.SELL, stock.getStockCode(), PRICE, NO_EXCLUDE, alice.getUserId());
+            OrderType.SELL, stock.getStockCode(), PRICE, alice.getUserId());
         List<Order> withoutExclude = orderRepository.findMatchingOrders(
-            OrderType.SELL, stock.getStockCode(), PRICE, NO_EXCLUDE, alice.getUserId());
+            OrderType.SELL, stock.getStockCode(), PRICE, alice.getUserId());
 
         System.out.println("\n===== [A2-1] excludeOrderId 유무 비교 =====");
         System.out.println("excludeOrderId 적용   = " + ids(withExclude));

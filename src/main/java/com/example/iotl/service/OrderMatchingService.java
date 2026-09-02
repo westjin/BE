@@ -8,6 +8,7 @@ import com.example.iotl.repository.OrderRepository;
 import com.example.iotl.repository.TradeRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -73,12 +74,13 @@ public class OrderMatchingService {
      * 공통 베이스에서는 락 없이 조회한다(= 현재의 동시성 결함이 그대로 남음).
      */
     protected Order nextCandidate(Order newOrder, OrderType oppositeType) {
-        List<Order> candidates = orderRepository.findMatchingOrders(
+        // [A2] 우선순위 1위 후보 1건만 비관적 락으로 선점한다.
+        List<Order> locked = orderRepository.lockTopMatchingOrders(
             oppositeType,
             newOrder.getStock().getStockCode(),
             newOrder.getPrice(),
-            newOrder.getId(),
-            newOrder.getUser().getUserId());
-        return candidates.isEmpty() ? null : candidates.get(0);
+            newOrder.getUser().getUserId(),
+            PageRequest.of(0, 1));
+        return locked.isEmpty() ? null : locked.get(0);
     }
 }
