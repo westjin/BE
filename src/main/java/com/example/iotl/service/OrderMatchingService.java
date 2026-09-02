@@ -45,6 +45,7 @@ public class OrderMatchingService {
             : OrderType.BUY;
 
         int iterations = 0;
+        int consumedRetries = 0;
         while (newOrder.getQuantity() > 0 && iterations++ < MAX_MATCH_ITERATIONS) {
             Order candidate = nextCandidate(newOrder, oppositeType);
             if (candidate == null) {
@@ -52,7 +53,17 @@ public class OrderMatchingService {
             }
 
             int before = newOrder.getQuantity();
-            tradeService.trade(newOrder, candidate);
+            try {
+                tradeService.trade(newOrder, candidate);
+            } catch (CandidateConsumedException e) {
+                // [후보 B] CAS 가 0 row 를 반환했다 = 다른 트랜잭션이 이 후보를
+                // 먼저 소비했다. 거래 전체를 실패시키지 않고 최신 후보를 재조회한다.
+                consumedRetries++;
+                if (consumedRetries > MAX_MATCH_ITERATIONS) {
+                    break;
+                }
+                continue;
+            }
 
             // 방어: 체결이 잔량을 줄이지 못했다면 무한 루프가 되므로 중단한다.
             if (newOrder.getQuantity() >= before) {
