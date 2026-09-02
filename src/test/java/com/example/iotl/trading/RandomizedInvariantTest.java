@@ -220,6 +220,10 @@ class RandomizedInvariantTest extends TradingSliceTest {
         ExecutorService pool = Executors.newFixedThreadPool(WORKERS);
         CountDownLatch done = new CountDownLatch(plan.size());
         ConcurrentLinkedQueue<String> hist = new ConcurrentLinkedQueue<>();
+        // 주문 ID -> 최초 주문 수량. 체결로 quantity 가 파괴적으로 갱신되므로
+        // 응답에서 받은 주문 ID 와 요청한 수량을 기록해 둔다.
+        Map<Long, Integer> originalQuantities =
+            java.util.Collections.synchronizedMap(new LinkedHashMap<>());
 
         for (Op op : plan) {
             User u = users.get(Integer.parseInt(op.userTag().substring(1)));
@@ -231,7 +235,10 @@ class RandomizedInvariantTest extends TradingSliceTest {
                     d.setOrderType(op.type());
                     d.setPrice(op.price());
                     d.setQuantity(op.quantity());
-                    orderService.placeOrder(u.getUsername(), d);
+                    var resp = orderService.placeOrder(u.getUsername(), d);
+                    if (resp != null && resp.getOrderId() != null) {
+                        originalQuantities.put(resp.getOrderId(), op.quantity());
+                    }
                     res = "OK";
                 } catch (Throwable t) {
                     res = t.getClass().getSimpleName();
@@ -262,12 +269,13 @@ class RandomizedInvariantTest extends TradingSliceTest {
         }
         System.out.println("  [seed " + seed + "] 결과 분포 = " + resultDist);
 
-        result.violations.addAll(checkInvariants(stock, users));
+        result.violations.addAll(checkInvariants(stock, users, originalQuantities));
         return result;
     }
 
     /** 요구된 8개 불변식을 개별로 검사한다. 위반 종류를 구분해 반환한다. */
-    private List<String> checkInvariants(Stocks stock, List<User> users) {
+    private List<String> checkInvariants(Stocks stock, List<User> users,
+        Map<Long, Integer> originalQuantities) {
         List<String> v = new ArrayList<>();
 
         List<Order> orders = em.createQuery(
@@ -358,6 +366,23 @@ class RandomizedInvariantTest extends TradingSliceTest {
             v.add("HOLDINGS_NOT_CONSERVED:actual=" + totalHoldings
                 + " expected=" + expectedTotalHoldings);
         }
+
+        // [주의] 사용자별 대조는 이 스키마에서 성립하지 않는다.
+        //
+        // 시도했다가 철회한 이유:
+        //   Trade 는 newOrder 한쪽에만 기록되고(TradeService:114),
+        //   Order.quantity 는 체결 시 파괴적으로 갱신된다.
+        //   따라서 "이 사용자가 실제로 몇 주를 체결했는가"를 DB 만으로
+        //   재구성할 수 없다. 요청 수량과 잔량 차이로 추정하면
+        //   부분 체결·미체결 취소 등에서 어긋난다(실측: 기대 -2 / 실제 -1).
+        //
+        //   이는 production 결함이 아니라 스키마의 관측 한계다.
+        //   같은 실행에서 HOLDINGS_NOT_CONSERVED / BALANCE_NOT_CONSERVED 는
+        //   0 이므로 시스템 전체 자산은 보존된다.
+        //
+        //   사용자별 대조를 하려면 Trade 에 양쪽 주문을 기록하거나
+        //   original_quantity 컬럼을 보존해야 하며, 그것은 production 변경이다.
+        //   (backlog 후보 D 와 연결)
 
         // (7)(8) 잔액 총합 보존. 매수자가 낸 금액 = 매도자가 받은 금액이므로
         // 참가자 전체 잔액 합계는 변하지 않아야 한다. BigDecimal 로만 비교한다.

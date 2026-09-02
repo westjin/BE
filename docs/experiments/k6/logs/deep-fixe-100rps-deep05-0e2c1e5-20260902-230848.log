@@ -1,0 +1,408 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /home/seojin/projects/BE/k6/trading-load.js
+ web dashboard: http://127.0.0.1:5665
+        output: json (/home/seojin/projects/BE/docs/experiments/k6/raw/deep-fixe-100rps-deep05-0e2c1e5-20260902-230848.json)
+
+     scenarios: (100.00%) 1 scenario, 600 max VUs, 2m15s max duration (incl. graceful stop):
+              * trading: 100.00 iterations/s for 2m0s (maxVUs: 200-600, gracefulStop: 15s)
+
+
+running (0m01.0s), 001/200 VUs, 95 complete and 0 interrupted iterations
+trading   [   1% ] 001/200 VUs  0m01.0s/2m0s  100.00 iters/s
+
+running (0m02.0s), 001/200 VUs, 195 complete and 0 interrupted iterations
+trading   [   2% ] 001/200 VUs  0m02.0s/2m0s  100.00 iters/s
+
+running (0m03.0s), 002/200 VUs, 294 complete and 0 interrupted iterations
+trading   [   2% ] 002/200 VUs  0m03.0s/2m0s  100.00 iters/s
+
+running (0m04.0s), 001/200 VUs, 395 complete and 0 interrupted iterations
+trading   [   3% ] 001/200 VUs  0m04.0s/2m0s  100.00 iters/s
+
+running (0m05.0s), 001/200 VUs, 495 complete and 0 interrupted iterations
+trading   [   4% ] 001/200 VUs  0m05.0s/2m0s  100.00 iters/s
+
+running (0m06.0s), 001/200 VUs, 595 complete and 0 interrupted iterations
+trading   [   5% ] 001/200 VUs  0m06.0s/2m0s  100.00 iters/s
+
+running (0m07.0s), 002/200 VUs, 694 complete and 0 interrupted iterations
+trading   [   6% ] 002/200 VUs  0m07.0s/2m0s  100.00 iters/s
+
+running (0m08.0s), 002/200 VUs, 794 complete and 0 interrupted iterations
+trading   [   7% ] 002/200 VUs  0m08.0s/2m0s  100.00 iters/s
+
+running (0m09.0s), 001/200 VUs, 895 complete and 0 interrupted iterations
+trading   [   7% ] 001/200 VUs  0m09.0s/2m0s  100.00 iters/s
+
+running (0m10.0s), 001/200 VUs, 995 complete and 0 interrupted iterations
+trading   [   8% ] 001/200 VUs  0m10.0s/2m0s  100.00 iters/s
+
+running (0m11.0s), 002/200 VUs, 1094 complete and 0 interrupted iterations
+trading   [   9% ] 002/200 VUs  0m11.0s/2m0s  100.00 iters/s
+
+running (0m12.0s), 002/200 VUs, 1194 complete and 0 interrupted iterations
+trading   [  10% ] 002/200 VUs  0m12.0s/2m0s  100.00 iters/s
+
+running (0m13.0s), 001/200 VUs, 1295 complete and 0 interrupted iterations
+trading   [  11% ] 001/200 VUs  0m13.0s/2m0s  100.00 iters/s
+
+running (0m14.0s), 001/200 VUs, 1395 complete and 0 interrupted iterations
+trading   [  12% ] 001/200 VUs  0m14.0s/2m0s  100.00 iters/s
+
+running (0m15.0s), 002/200 VUs, 1494 complete and 0 interrupted iterations
+trading   [  12% ] 002/200 VUs  0m15.0s/2m0s  100.00 iters/s
+
+running (0m16.0s), 002/200 VUs, 1594 complete and 0 interrupted iterations
+trading   [  13% ] 002/200 VUs  0m16.0s/2m0s  100.00 iters/s
+
+running (0m17.0s), 001/200 VUs, 1695 complete and 0 interrupted iterations
+trading   [  14% ] 001/200 VUs  0m17.0s/2m0s  100.00 iters/s
+
+running (0m18.0s), 001/200 VUs, 1795 complete and 0 interrupted iterations
+trading   [  15% ] 001/200 VUs  0m18.0s/2m0s  100.00 iters/s
+
+running (0m19.0s), 001/200 VUs, 1895 complete and 0 interrupted iterations
+trading   [  16% ] 001/200 VUs  0m19.0s/2m0s  100.00 iters/s
+
+running (0m20.0s), 003/200 VUs, 1993 complete and 0 interrupted iterations
+trading   [  17% ] 003/200 VUs  0m20.0s/2m0s  100.00 iters/s
+
+running (0m21.0s), 001/200 VUs, 2095 complete and 0 interrupted iterations
+trading   [  17% ] 001/200 VUs  0m21.0s/2m0s  100.00 iters/s
+
+running (0m22.0s), 001/200 VUs, 2195 complete and 0 interrupted iterations
+trading   [  18% ] 001/200 VUs  0m22.0s/2m0s  100.00 iters/s
+
+running (0m23.0s), 002/200 VUs, 2294 complete and 0 interrupted iterations
+trading   [  19% ] 002/200 VUs  0m23.0s/2m0s  100.00 iters/s
+
+running (0m24.0s), 002/200 VUs, 2394 complete and 0 interrupted iterations
+trading   [  20% ] 002/200 VUs  0m24.0s/2m0s  100.00 iters/s
+
+running (0m25.0s), 001/200 VUs, 2495 complete and 0 interrupted iterations
+trading   [  21% ] 001/200 VUs  0m25.0s/2m0s  100.00 iters/s
+
+running (0m26.0s), 001/200 VUs, 2595 complete and 0 interrupted iterations
+trading   [  22% ] 001/200 VUs  0m26.0s/2m0s  100.00 iters/s
+
+running (0m27.0s), 003/200 VUs, 2693 complete and 0 interrupted iterations
+trading   [  22% ] 003/200 VUs  0m27.0s/2m0s  100.00 iters/s
+
+running (0m28.0s), 002/200 VUs, 2794 complete and 0 interrupted iterations
+trading   [  23% ] 002/200 VUs  0m28.0s/2m0s  100.00 iters/s
+
+running (0m29.0s), 001/200 VUs, 2895 complete and 0 interrupted iterations
+trading   [  24% ] 001/200 VUs  0m29.0s/2m0s  100.00 iters/s
+
+running (0m30.0s), 001/200 VUs, 2995 complete and 0 interrupted iterations
+trading   [  25% ] 001/200 VUs  0m30.0s/2m0s  100.00 iters/s
+
+running (0m31.0s), 002/200 VUs, 3094 complete and 0 interrupted iterations
+trading   [  26% ] 002/200 VUs  0m31.0s/2m0s  100.00 iters/s
+
+running (0m32.0s), 002/200 VUs, 3194 complete and 0 interrupted iterations
+trading   [  27% ] 002/200 VUs  0m32.0s/2m0s  100.00 iters/s
+
+running (0m33.0s), 001/200 VUs, 3295 complete and 0 interrupted iterations
+trading   [  27% ] 001/200 VUs  0m33.0s/2m0s  100.00 iters/s
+
+running (0m34.0s), 001/200 VUs, 3395 complete and 0 interrupted iterations
+trading   [  28% ] 001/200 VUs  0m34.0s/2m0s  100.00 iters/s
+
+running (0m35.0s), 003/200 VUs, 3493 complete and 0 interrupted iterations
+trading   [  29% ] 003/200 VUs  0m35.0s/2m0s  100.00 iters/s
+
+running (0m36.0s), 004/200 VUs, 3592 complete and 0 interrupted iterations
+trading   [  30% ] 004/200 VUs  0m36.0s/2m0s  100.00 iters/s
+
+running (0m37.0s), 001/200 VUs, 3695 complete and 0 interrupted iterations
+trading   [  31% ] 001/200 VUs  0m37.0s/2m0s  100.00 iters/s
+
+running (0m38.0s), 001/200 VUs, 3795 complete and 0 interrupted iterations
+trading   [  32% ] 001/200 VUs  0m38.0s/2m0s  100.00 iters/s
+
+running (0m39.0s), 005/200 VUs, 3891 complete and 0 interrupted iterations
+trading   [  32% ] 005/200 VUs  0m39.0s/2m0s  100.00 iters/s
+
+running (0m40.0s), 004/200 VUs, 3992 complete and 0 interrupted iterations
+trading   [  33% ] 004/200 VUs  0m40.0s/2m0s  100.00 iters/s
+
+running (0m41.0s), 001/200 VUs, 4095 complete and 0 interrupted iterations
+trading   [  34% ] 001/200 VUs  0m41.0s/2m0s  100.00 iters/s
+
+running (0m42.0s), 001/200 VUs, 4195 complete and 0 interrupted iterations
+trading   [  35% ] 001/200 VUs  0m42.0s/2m0s  100.00 iters/s
+
+running (0m43.0s), 004/200 VUs, 4292 complete and 0 interrupted iterations
+trading   [  36% ] 004/200 VUs  0m43.0s/2m0s  100.00 iters/s
+
+running (0m44.0s), 006/200 VUs, 4390 complete and 0 interrupted iterations
+trading   [  37% ] 006/200 VUs  0m44.0s/2m0s  100.00 iters/s
+
+running (0m45.0s), 001/200 VUs, 4495 complete and 0 interrupted iterations
+trading   [  37% ] 001/200 VUs  0m45.0s/2m0s  100.00 iters/s
+
+running (0m46.0s), 001/200 VUs, 4595 complete and 0 interrupted iterations
+trading   [  38% ] 001/200 VUs  0m46.0s/2m0s  100.00 iters/s
+
+running (0m47.0s), 004/200 VUs, 4692 complete and 0 interrupted iterations
+trading   [  39% ] 004/200 VUs  0m47.0s/2m0s  100.00 iters/s
+
+running (0m48.0s), 006/200 VUs, 4790 complete and 0 interrupted iterations
+trading   [  40% ] 006/200 VUs  0m48.0s/2m0s  100.00 iters/s
+
+running (0m49.0s), 001/200 VUs, 4895 complete and 0 interrupted iterations
+trading   [  41% ] 001/200 VUs  0m49.0s/2m0s  100.00 iters/s
+
+running (0m50.1s), 001/200 VUs, 4995 complete and 0 interrupted iterations
+trading   [  42% ] 001/200 VUs  0m50.0s/2m0s  100.00 iters/s
+
+running (0m51.1s), 017/200 VUs, 5079 complete and 0 interrupted iterations
+trading   [  42% ] 017/200 VUs  0m51.0s/2m0s  100.00 iters/s
+
+running (0m52.1s), 007/200 VUs, 5189 complete and 0 interrupted iterations
+trading   [  43% ] 007/200 VUs  0m52.0s/2m0s  100.00 iters/s
+
+running (0m53.1s), 001/200 VUs, 5295 complete and 0 interrupted iterations
+trading   [  44% ] 001/200 VUs  0m53.0s/2m0s  100.00 iters/s
+
+running (0m54.1s), 004/200 VUs, 5392 complete and 0 interrupted iterations
+trading   [  45% ] 004/200 VUs  0m54.0s/2m0s  100.00 iters/s
+
+running (0m55.1s), 006/200 VUs, 5490 complete and 0 interrupted iterations
+trading   [  46% ] 006/200 VUs  0m55.0s/2m0s  100.00 iters/s
+
+running (0m56.1s), 007/200 VUs, 5589 complete and 0 interrupted iterations
+trading   [  47% ] 007/200 VUs  0m56.0s/2m0s  100.00 iters/s
+
+running (0m57.1s), 001/200 VUs, 5695 complete and 0 interrupted iterations
+trading   [  47% ] 001/200 VUs  0m57.0s/2m0s  100.00 iters/s
+
+running (0m58.1s), 003/200 VUs, 5793 complete and 0 interrupted iterations
+trading   [  48% ] 003/200 VUs  0m58.0s/2m0s  100.00 iters/s
+
+running (0m59.1s), 010/200 VUs, 5886 complete and 0 interrupted iterations
+trading   [  49% ] 010/200 VUs  0m59.0s/2m0s  100.00 iters/s
+
+running (1m00.1s), 012/200 VUs, 5984 complete and 0 interrupted iterations
+trading   [  50% ] 012/200 VUs  1m00.0s/2m0s  100.00 iters/s
+
+running (1m01.1s), 001/200 VUs, 6095 complete and 0 interrupted iterations
+trading   [  51% ] 001/200 VUs  1m01.0s/2m0s  100.00 iters/s
+
+running (1m02.1s), 002/200 VUs, 6194 complete and 0 interrupted iterations
+trading   [  52% ] 002/200 VUs  1m02.0s/2m0s  100.00 iters/s
+
+running (1m03.1s), 014/200 VUs, 6282 complete and 0 interrupted iterations
+trading   [  52% ] 014/200 VUs  1m03.0s/2m0s  100.00 iters/s
+
+running (1m04.1s), 006/200 VUs, 6390 complete and 0 interrupted iterations
+trading   [  53% ] 006/200 VUs  1m04.0s/2m0s  100.00 iters/s
+
+running (1m05.1s), 001/200 VUs, 6495 complete and 0 interrupted iterations
+trading   [  54% ] 001/200 VUs  1m05.0s/2m0s  100.00 iters/s
+
+running (1m06.1s), 002/200 VUs, 6594 complete and 0 interrupted iterations
+trading   [  55% ] 002/200 VUs  1m06.0s/2m0s  100.00 iters/s
+
+running (1m07.1s), 024/200 VUs, 6672 complete and 0 interrupted iterations
+trading   [  56% ] 024/200 VUs  1m07.0s/2m0s  100.00 iters/s
+
+running (1m08.1s), 037/200 VUs, 6759 complete and 0 interrupted iterations
+trading   [  57% ] 037/200 VUs  1m08.0s/2m0s  100.00 iters/s
+
+running (1m09.1s), 001/200 VUs, 6895 complete and 0 interrupted iterations
+trading   [  57% ] 001/200 VUs  1m09.0s/2m0s  100.00 iters/s
+
+running (1m10.1s), 003/200 VUs, 6993 complete and 0 interrupted iterations
+trading   [  58% ] 003/200 VUs  1m10.0s/2m0s  100.00 iters/s
+
+running (1m11.1s), 020/200 VUs, 7076 complete and 0 interrupted iterations
+trading   [  59% ] 020/200 VUs  1m11.0s/2m0s  100.00 iters/s
+
+running (1m12.1s), 030/200 VUs, 7166 complete and 0 interrupted iterations
+trading   [  60% ] 030/200 VUs  1m12.0s/2m0s  100.00 iters/s
+
+running (1m13.1s), 001/200 VUs, 7295 complete and 0 interrupted iterations
+trading   [  61% ] 001/200 VUs  1m13.0s/2m0s  100.00 iters/s
+
+running (1m14.1s), 001/200 VUs, 7395 complete and 0 interrupted iterations
+trading   [  62% ] 001/200 VUs  1m14.0s/2m0s  100.00 iters/s
+
+running (1m15.1s), 026/200 VUs, 7470 complete and 0 interrupted iterations
+trading   [  62% ] 026/200 VUs  1m15.0s/2m0s  100.00 iters/s
+
+running (1m16.1s), 030/200 VUs, 7566 complete and 0 interrupted iterations
+trading   [  63% ] 030/200 VUs  1m16.0s/2m0s  100.00 iters/s
+
+running (1m17.1s), 003/200 VUs, 7693 complete and 0 interrupted iterations
+trading   [  64% ] 003/200 VUs  1m17.0s/2m0s  100.00 iters/s
+
+running (1m18.1s), 002/200 VUs, 7794 complete and 0 interrupted iterations
+trading   [  65% ] 002/200 VUs  1m18.0s/2m0s  100.00 iters/s
+
+running (1m19.1s), 040/200 VUs, 7856 complete and 0 interrupted iterations
+trading   [  66% ] 040/200 VUs  1m19.0s/2m0s  100.00 iters/s
+
+running (1m20.1s), 043/200 VUs, 7953 complete and 0 interrupted iterations
+trading   [  67% ] 043/200 VUs  1m20.0s/2m0s  100.00 iters/s
+
+running (1m21.1s), 001/200 VUs, 8095 complete and 0 interrupted iterations
+trading   [  67% ] 001/200 VUs  1m21.0s/2m0s  100.00 iters/s
+
+running (1m22.1s), 003/200 VUs, 8193 complete and 0 interrupted iterations
+trading   [  68% ] 003/200 VUs  1m22.0s/2m0s  100.00 iters/s
+
+running (1m23.1s), 021/200 VUs, 8275 complete and 0 interrupted iterations
+trading   [  69% ] 021/200 VUs  1m23.0s/2m0s  100.00 iters/s
+
+running (1m24.1s), 040/200 VUs, 8356 complete and 0 interrupted iterations
+trading   [  70% ] 040/200 VUs  1m24.0s/2m0s  100.00 iters/s
+
+running (1m25.1s), 003/200 VUs, 8493 complete and 0 interrupted iterations
+trading   [  71% ] 003/200 VUs  1m25.0s/2m0s  100.00 iters/s
+
+running (1m26.1s), 003/200 VUs, 8593 complete and 0 interrupted iterations
+trading   [  72% ] 003/200 VUs  1m26.0s/2m0s  100.00 iters/s
+
+running (1m27.1s), 016/200 VUs, 8680 complete and 0 interrupted iterations
+trading   [  72% ] 016/200 VUs  1m27.0s/2m0s  100.00 iters/s
+
+running (1m28.1s), 054/200 VUs, 8742 complete and 0 interrupted iterations
+trading   [  73% ] 054/200 VUs  1m28.0s/2m0s  100.00 iters/s
+
+running (1m29.1s), 002/200 VUs, 8894 complete and 0 interrupted iterations
+trading   [  74% ] 002/200 VUs  1m29.0s/2m0s  100.00 iters/s
+
+running (1m30.1s), 005/200 VUs, 8991 complete and 0 interrupted iterations
+trading   [  75% ] 005/200 VUs  1m30.0s/2m0s  100.00 iters/s
+
+running (1m31.1s), 006/200 VUs, 9090 complete and 0 interrupted iterations
+trading   [  76% ] 006/200 VUs  1m31.0s/2m0s  100.00 iters/s
+
+running (1m32.1s), 024/200 VUs, 9172 complete and 0 interrupted iterations
+trading   [  77% ] 024/200 VUs  1m32.0s/2m0s  100.00 iters/s
+
+running (1m33.1s), 033/200 VUs, 9263 complete and 0 interrupted iterations
+trading   [  77% ] 033/200 VUs  1m33.0s/2m0s  100.00 iters/s
+
+running (1m34.1s), 002/200 VUs, 9394 complete and 0 interrupted iterations
+trading   [  78% ] 002/200 VUs  1m34.0s/2m0s  100.00 iters/s
+
+running (1m35.1s), 002/200 VUs, 9494 complete and 0 interrupted iterations
+trading   [  79% ] 002/200 VUs  1m35.0s/2m0s  100.00 iters/s
+
+running (1m36.1s), 014/200 VUs, 9582 complete and 0 interrupted iterations
+trading   [  80% ] 014/200 VUs  1m36.0s/2m0s  100.00 iters/s
+
+running (1m37.1s), 029/200 VUs, 9667 complete and 0 interrupted iterations
+trading   [  81% ] 029/200 VUs  1m37.0s/2m0s  100.00 iters/s
+
+running (1m38.1s), 005/200 VUs, 9791 complete and 0 interrupted iterations
+trading   [  82% ] 005/200 VUs  1m38.0s/2m0s  100.00 iters/s
+
+running (1m39.1s), 009/200 VUs, 9887 complete and 0 interrupted iterations
+trading   [  82% ] 009/200 VUs  1m39.0s/2m0s  100.00 iters/s
+
+running (1m40.1s), 012/200 VUs, 9984 complete and 0 interrupted iterations
+trading   [  83% ] 012/200 VUs  1m40.0s/2m0s  100.00 iters/s
+
+running (1m41.1s), 012/200 VUs, 10084 complete and 0 interrupted iterations
+trading   [  84% ] 012/200 VUs  1m41.0s/2m0s  100.00 iters/s
+
+running (1m42.1s), 008/200 VUs, 10188 complete and 0 interrupted iterations
+trading   [  85% ] 008/200 VUs  1m42.0s/2m0s  100.00 iters/s
+
+running (1m43.1s), 006/200 VUs, 10290 complete and 0 interrupted iterations
+trading   [  86% ] 006/200 VUs  1m43.0s/2m0s  100.00 iters/s
+
+running (1m44.1s), 008/200 VUs, 10388 complete and 0 interrupted iterations
+trading   [  87% ] 008/200 VUs  1m44.0s/2m0s  100.00 iters/s
+
+running (1m45.1s), 009/200 VUs, 10487 complete and 0 interrupted iterations
+trading   [  87% ] 009/200 VUs  1m45.0s/2m0s  100.00 iters/s
+
+running (1m46.1s), 012/200 VUs, 10584 complete and 0 interrupted iterations
+trading   [  88% ] 012/200 VUs  1m46.0s/2m0s  100.00 iters/s
+
+running (1m47.1s), 009/200 VUs, 10688 complete and 0 interrupted iterations
+trading   [  89% ] 009/200 VUs  1m47.0s/2m0s  100.00 iters/s
+
+running (1m48.1s), 008/200 VUs, 10788 complete and 0 interrupted iterations
+trading   [  90% ] 008/200 VUs  1m48.0s/2m0s  100.00 iters/s
+
+running (1m49.1s), 018/200 VUs, 10878 complete and 0 interrupted iterations
+trading   [  91% ] 018/200 VUs  1m49.0s/2m0s  100.00 iters/s
+
+running (1m50.1s), 034/200 VUs, 10962 complete and 0 interrupted iterations
+trading   [  92% ] 034/200 VUs  1m50.0s/2m0s  100.00 iters/s
+
+running (1m51.1s), 013/200 VUs, 11084 complete and 0 interrupted iterations
+trading   [  92% ] 013/200 VUs  1m51.0s/2m0s  100.00 iters/s
+
+running (1m52.1s), 008/200 VUs, 11188 complete and 0 interrupted iterations
+trading   [  93% ] 008/200 VUs  1m52.0s/2m0s  100.00 iters/s
+
+running (1m53.1s), 008/200 VUs, 11288 complete and 0 interrupted iterations
+trading   [  94% ] 008/200 VUs  1m53.0s/2m0s  100.00 iters/s
+
+running (1m54.1s), 011/200 VUs, 11385 complete and 0 interrupted iterations
+trading   [  95% ] 011/200 VUs  1m54.0s/2m0s  100.00 iters/s
+
+running (1m55.1s), 025/200 VUs, 11471 complete and 0 interrupted iterations
+trading   [  96% ] 025/200 VUs  1m55.0s/2m0s  100.00 iters/s
+
+running (1m56.1s), 017/200 VUs, 11579 complete and 0 interrupted iterations
+trading   [  97% ] 017/200 VUs  1m56.0s/2m0s  100.00 iters/s
+
+running (1m57.1s), 006/200 VUs, 11690 complete and 0 interrupted iterations
+trading   [  97% ] 006/200 VUs  1m57.0s/2m0s  100.00 iters/s
+
+running (1m58.1s), 010/200 VUs, 11786 complete and 0 interrupted iterations
+trading   [  98% ] 010/200 VUs  1m58.0s/2m0s  100.00 iters/s
+
+running (1m59.1s), 008/200 VUs, 11888 complete and 0 interrupted iterations
+trading   [  99% ] 008/200 VUs  1m59.0s/2m0s  100.00 iters/s
+
+running (2m00.1s), 020/200 VUs, 11977 complete and 0 interrupted iterations
+trading   [ 100% ] 020/200 VUs  2m00.0s/2m0s  100.00 iters/s
+
+================ k6 결과 요약 ================
+run_label            = deep-fixe-100rps-deep05
+requested rate       = 100 req/s
+duration             = 120s
+--- HTTP ---
+http_reqs            = 12002.00 (99.74 /s achieved)
+http_req_failed      = 0.00
+http_req_duration p50= 21.57 ms
+http_req_duration p95= 377.88 ms
+http_req_duration p99= 707.23 ms
+http_req_duration max= 1401.80 ms
+--- 실행 ---
+iterations           = 12001.00
+dropped_iterations   = N/A
+vus_max              = 200.00
+--- 거래(business) ---
+business_success     = 12000.00
+business_failure     = 1.00
+trade_executed       = 5955.00
+order_pending        = 6045.00
+candidate_retry      = N/A
+=============================================
+주의: 이 수치는 동일 로컬 환경의 상대 비교용이며
+      production SLO 달성 여부를 뜻하지 않는다.
+
+running (2m00.3s), 000/200 VUs, 12001 complete and 0 interrupted iterations
+trading ✓ [ 100% ] 000/200 VUs  2m0s  100.00 iters/s
+
+[DB counters BEFORE] Com_commit=510938 Com_insert=660996 Com_rollback=43659 Com_select=3113206 Com_update=1623542 Innodb_row_lock_time=38191086 Innodb_row_lock_waits=177926 
+[DB counters AFTER ] Com_commit=522939 Com_insert=674632 Com_rollback=43660 Com_select=3173742 Com_update=1649585 Innodb_row_lock_time=38563278 Innodb_row_lock_waits=181521 
+[perf state] {"stockCode":"PERF01","totalHoldings":8000000,"totalBalance":"8000000000.00"}
+[variant] fixe [commit] 0e2c1e5 [rate] 100 [rep] 5 [duration] 120s

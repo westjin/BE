@@ -1,0 +1,147 @@
+==============================================================
+ 100 req/s 강화 측정 (DURATION=120s, variant 당 5회)
+ session: 20260902-224026
+==============================================================
+ MySQL    : 8.0.46 (서버 기본 isolation=REPEATABLE-READ, max_connections=151)
+ BASE     : 69137f0 (placeOrder = jakarta @Transactional -> 서버 기본 REPEATABLE-READ)
+ FIX-E    : 0e2c1e5 (placeOrder = @Transactional(READ_COMMITTED))
+ 총 run   : 10 회
+==============================================================
+[안전장치] BASE 거래 로직 무변경 확인
+
+############ base (commit 69137f0) ############
+  [base] 서버 기동 ...
+  [base] health check OK
+
+── [base] 100 req/s deep01 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 10973.00 (83.29 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 38.99 ms
+     http_req_duration p95= 10872.83 ms
+     http_req_duration p99= 14659.90 ms
+     dropped_iterations   = 1028.00
+     business_success     = 10956.00
+     trade_executed       = 5324.00
+
+── [base] 100 req/s deep02 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 11270.00 (89.89 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 40.76 ms
+     http_req_duration p95= 7640.84 ms
+     http_req_duration p99= 10964.48 ms
+     dropped_iterations   = 732.00
+     business_success     = 11260.00
+     trade_executed       = 5400.00
+
+── [base] 100 req/s deep03 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 11325.00 (87.03 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 41.70 ms
+     http_req_duration p95= 9482.96 ms
+     http_req_duration p99= 13461.42 ms
+     dropped_iterations   = 676.00
+     business_success     = 11322.00
+     trade_executed       = 5510.00
+
+── [base] 100 req/s deep04 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 11448.00 (84.88 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 51.15 ms
+     http_req_duration p95= 9435.32 ms
+     http_req_duration p99= 14597.97 ms
+     dropped_iterations   = 553.00
+     business_success     = 11433.00
+     trade_executed       = 5620.00
+
+── [base] 100 req/s deep05 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 11273.00 (89.34 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 37.66 ms
+     http_req_duration p95= 8046.37 ms
+     http_req_duration p99= 11519.34 ms
+     dropped_iterations   = 729.00
+     business_success     = 11266.00
+     trade_executed       = 5419.00
+  [base] 서버 종료 ...
+
+############ fixe (commit 0e2c1e5) ############
+  [fixe] 서버 기동 ...
+  [fixe] health check OK
+
+── [fixe] 100 req/s deep01 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 12002.00 (99.57 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 21.80 ms
+     http_req_duration p95= 519.90 ms
+     http_req_duration p99= 1115.54 ms
+     dropped_iterations   = N/A
+     business_success     = 11998.00
+     trade_executed       = 5959.00
+
+── [fixe] 100 req/s deep02 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 12001.00 (99.23 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 25.50 ms
+     http_req_duration p95= 515.32 ms
+     http_req_duration p99= 1222.18 ms
+     dropped_iterations   = N/A
+     business_success     = 12000.00
+     trade_executed       = 5963.00
+
+── [fixe] 100 req/s deep03 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 12002.00 (99.72 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 22.09 ms
+     http_req_duration p95= 381.03 ms
+     http_req_duration p99= 712.30 ms
+     dropped_iterations   = N/A
+     business_success     = 11999.00
+     trade_executed       = 5953.00
+
+── [fixe] 100 req/s deep04 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 12002.00 (99.57 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 21.64 ms
+     http_req_duration p95= 312.18 ms
+     http_req_duration p99= 591.65 ms
+     dropped_iterations   = N/A
+     business_success     = 12001.00
+     trade_executed       = 5954.00
+
+── [fixe] 100 req/s deep05 (120s) ──
+   warm-up ...
+   공식 측정 100 req/s x 120s ...
+     http_reqs            = 12002.00 (99.74 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 21.57 ms
+     http_req_duration p95= 377.88 ms
+     http_req_duration p99= 707.23 ms
+     dropped_iterations   = N/A
+     business_success     = 12000.00
+     trade_executed       = 5955.00
+  [fixe] 서버 종료 ...
+
+심화 결과 보고서 생성 ...
+  생성: /home/seojin/projects/BE/docs/experiments/k6/BEFORE-AFTER-100RPS.md (10 runs)
+
+==============================================================
+ 완료. 리포트: ./scripts/open-k6-reports.sh
+==============================================================
