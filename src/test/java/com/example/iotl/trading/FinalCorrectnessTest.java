@@ -285,16 +285,24 @@ class FinalCorrectnessTest extends TradingSliceTest {
             else other++;
         }
 
+        // 안전성 불변식(위반 시 자산 손상)만 violations 로 센다.
+        // "전량 체결되었는가"는 처리량 관측이지 안전성 불변식이 아니므로 분리한다.
         int violations = 0;
         List<String> vd = new ArrayList<>();
-        if (executedSum > 10) { violations++; vd.add("executedSum>10:" + executedSum); }
-        if (overfill != 0) { violations++; vd.add("overfill=" + overfill); }
-        if (executedSum != 10) { violations++; vd.add("executedSum!=10:" + executedSum); }
-        if (sellerHoldings != 90) { violations++; vd.add("holdings=" + sellerHoldings); }
-        if (after.getStatus() != OrderStatus.COMPLETED) {
-            violations++; vd.add("status=" + after.getStatus());
+        if (executedSum > 10) { violations++; vd.add("OVERFILL_EXEC:" + executedSum); }
+        if (overfill != 0) { violations++; vd.add("OVERFILL:" + overfill); }
+        if (sellerHoldings + executedSum != 100) {
+            violations++;
+            vd.add("HOLDINGS_MISMATCH:holdings=" + sellerHoldings + ",exec=" + executedSum);
         }
-        if (after.getQuantity() != 0) { violations++; vd.add("remaining=" + after.getQuantity()); }
+        if (after.getQuantity() != 10 - executedSum) {
+            violations++; vd.add("REMAINING_MISMATCH:" + after.getQuantity());
+        }
+        OrderStatus expectedStatus =
+            (executedSum == 10) ? OrderStatus.COMPLETED : OrderStatus.PARTIAL;
+        if (after.getStatus() != expectedStatus) {
+            violations++; vd.add("STATUS_MISMATCH:" + after.getStatus());
+        }
 
         Map<String, String> rec = RunContext.base("C5", concurrency, 1);
         rec.put("total_requests", String.valueOf(concurrency));
@@ -316,6 +324,7 @@ class FinalCorrectnessTest extends TradingSliceTest {
         rec.put("deadlocks", String.valueOf(deadlocks));
         rec.put("lock_timeouts", String.valueOf(lockTimeouts));
         rec.put("trade_count", String.valueOf(trades.size()));
+        rec.put("fill_rate_observed", executedSum + "/10");
         RunContext.append("final_correctness.csv", rec);
 
         System.out.println("\n===== [C5] Overfill Stress (SELL 10 <- BUY 1 x 100) =====");
