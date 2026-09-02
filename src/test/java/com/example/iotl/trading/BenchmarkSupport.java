@@ -27,7 +27,8 @@ public final class BenchmarkSupport {
     }
 
     /** delta 로 추적할 MySQL 전역 상태 변수. */
-    private static final List<String> TRACKED = List.of(
+    /** delta 로 의미가 있는 누적 카운터. */
+    public static final List<String> COUNTERS = List.of(
         "Innodb_row_lock_waits",
         "Innodb_row_lock_time",
         "Com_select",
@@ -36,6 +37,23 @@ public final class BenchmarkSupport {
         "Com_commit",
         "Com_rollback"
     );
+
+    /**
+     * delta 가 의미 없는 gauge. 서버 기동 이후 누적 평균/최댓값이므로
+     * before/after 절대값을 그대로 기록한다(실측으로 확인: 연속 조회 시 동일값 유지).
+     */
+    public static final List<String> GAUGES = List.of(
+        "Innodb_row_lock_time_avg",
+        "Innodb_row_lock_time_max"
+    );
+
+    private static final List<String> TRACKED = concat(COUNTERS, GAUGES);
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        java.util.List<String> out = new java.util.ArrayList<>(a);
+        out.addAll(b);
+        return List.copyOf(out);
+    }
 
     /** MySQL errno: 데드락 감지 후 트랜잭션 강제 롤백. */
     public static final int ERR_DEADLOCK = 1213;
@@ -58,9 +76,10 @@ public final class BenchmarkSupport {
         return out;
     }
 
+    /** 누적 카운터만 delta 를 낸다. gauge 는 delta 를 내지 않는다. */
     public static Map<String, Long> delta(Map<String, Long> before, Map<String, Long> after) {
         Map<String, Long> out = new LinkedHashMap<>();
-        for (String k : TRACKED) {
+        for (String k : COUNTERS) {
             out.put(k, after.getOrDefault(k, 0L) - before.getOrDefault(k, 0L));
         }
         return out;
@@ -98,8 +117,26 @@ public final class BenchmarkSupport {
 
     public static long mean(long[] values) {
         if (values.length == 0) {
-            return 0L;
+            return -1L;   // 측정값 없음. 0 으로 쓰면 "0ms" 로 오독된다.
         }
         return Arrays.stream(values).sum() / values.length;
+    }
+
+    public static long max(long[] sortedAsc) {
+        return sortedAsc.length == 0 ? -1L : sortedAsc[sortedAsc.length - 1];
+    }
+
+    /** 표본이 없으면 -1(=N/A). 있으면 nearest-rank 백분위수. */
+    public static long pct(long[] sortedAsc, double p) {
+        if (sortedAsc.length == 0) {
+            return -1L;
+        }
+        int idx = (int) Math.ceil(p * sortedAsc.length) - 1;
+        return sortedAsc[Math.max(0, Math.min(idx, sortedAsc.length - 1))];
+    }
+
+    /** -1 을 N/A 문자열로 변환한다. 측정값 없음을 0 과 구분하기 위함. */
+    public static String na(long v) {
+        return v < 0 ? "N/A" : String.valueOf(v);
     }
 }

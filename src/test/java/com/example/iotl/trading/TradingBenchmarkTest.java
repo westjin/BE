@@ -98,11 +98,17 @@ class TradingBenchmarkTest extends TradingSliceTest {
     @Test
     @DisplayName("S3: 경합 부하 10/50/100 단계별 측정")
     void s3ContentionBenchmark() throws Exception {
+        // 반복 횟수 근거: 워밍업 1회로 JIT/커넥션 풀을 예열하고,
+        // 본 측정 3회로 회차 간 편차를 확인한다. 3회는 "1회 우연"을 배제하는
+        // 최소 반복이며, 이 단계의 목적이 통계적 정밀도가 아니라
+        // 후보 간 방향성 판별이므로 대규모 반복은 하지 않는다.
+        final int REPETITIONS = 3;
         List<S3Result> results = new ArrayList<>();
         for (int n : new int[]{10, 50, 100}) {
-            // 워밍업 1회(집계 제외) 후 본 측정
-            runS3(n, true);
-            results.add(runS3(n, false));
+            runS3(n, 0);                       // 워밍업 (repetition=0, 집계 제외)
+            for (int rep = 1; rep <= REPETITIONS; rep++) {
+                results.add(runS3(n, rep));    // 회차별 raw 를 모두 보존한다
+            }
         }
         printS3Table(results);
 
@@ -121,7 +127,7 @@ class TradingBenchmarkTest extends TradingSliceTest {
         }
     }
 
-    private S3Result runS3(int n, boolean warmup) throws Exception {
+    private S3Result runS3(int n, int repetition) throws Exception {
         cleanUp();
         stock = stocksRepository.save(Stocks.builder()
             .stockCode("B" + (System.nanoTime() % 100000)).stockName("벤치마크").build());
@@ -221,9 +227,17 @@ class TradingBenchmarkTest extends TradingSliceTest {
             failLat = f.stream().sorted().mapToLong(Long::longValue).toArray();
         }
         r.okAvg = BenchmarkSupport.mean(okLat);
-        r.okP95 = BenchmarkSupport.percentile(okLat, 0.95);
+        r.okP50 = BenchmarkSupport.pct(okLat, 0.50);
+        r.okP95 = BenchmarkSupport.pct(okLat, 0.95);
+        r.okP99 = BenchmarkSupport.pct(okLat, 0.99);
+        r.okMax = BenchmarkSupport.max(okLat);
         r.failAvg = BenchmarkSupport.mean(failLat);
-        r.failP95 = BenchmarkSupport.percentile(failLat, 0.95);
+        r.failP50 = BenchmarkSupport.pct(failLat, 0.50);
+        r.failP95 = BenchmarkSupport.pct(failLat, 0.95);
+        r.failP99 = BenchmarkSupport.pct(failLat, 0.99);
+        r.failMax = BenchmarkSupport.max(failLat);
+        r.gaugeBefore = before;
+        r.gaugeAfter = after;
         java.util.Map<String, Integer> kinds = new java.util.LinkedHashMap<>();
         for (String k : failKinds) if (k != null) kinds.merge(k, 1, Integer::sum);
         r.failKinds = kinds;
@@ -231,7 +245,8 @@ class TradingBenchmarkTest extends TradingSliceTest {
         r.tradeCount = (int) tradeRepository.count();
         r.executedQtySum = tradeRepository.findAll().stream()
             .mapToInt(Trade::getExecutedQuantity).sum();
-        r.warmup = warmup;
+        r.repetition = repetition;
+        writeS3Csv(r);
         return r;
     }
 
@@ -285,6 +300,30 @@ class TradingBenchmarkTest extends TradingSliceTest {
         Map<String, Long> delta = BenchmarkSupport.delta(before,
             BenchmarkSupport.snapshot(dataSource));
 
+        Map<String, String> rec = RunContext.base("S4", threads, 1);
+        rec.put("pairs", String.valueOf(pairs));
+        rec.put("total_requests", String.valueOf(threads));
+        rec.put("success", String.valueOf(ok.get()));
+        rec.put("failure", String.valueOf(threads - ok.get()));
+        rec.put("deadlocks", String.valueOf(deadlocks.get()));
+        rec.put("lock_timeouts", String.valueOf(lockTimeouts.get()));
+        rec.put("other_failures", String.valueOf(others.size()));
+        rec.put("other_sample", others.isEmpty() ? "none" : shortMsg(others.peek()));
+        rec.put("total_duration_ms", String.valueOf(totalMs));
+        rec.put("throughput_req_per_sec",
+            totalMs > 0 ? String.format("%.2f", threads * 1000.0 / totalMs) : "N/A");
+        // S4 는 요청별 latency 를 수집하지 않는다(교차 거래 자체가 목적).
+        rec.put("ok_avg_ms", "N/A");
+        rec.put("ok_p50_ms", "N/A");
+        rec.put("ok_p95_ms", "N/A");
+        rec.put("ok_p99_ms", "N/A");
+        rec.put("ok_max_ms", "N/A");
+        for (String k : BenchmarkSupport.COUNTERS) {
+            rec.put(k + "_delta", String.valueOf(delta.getOrDefault(k, 0L)));
+        }
+        rec.put("completed_within_timeout", String.valueOf(finished));
+        RunContext.append("performance_s4.csv", rec);
+
         System.out.println("\n=========== [S4] 교차 거래 deadlock (" + VARIANT + ") ===========");
         System.out.println("스레드 수            = " + threads + " (쌍 " + pairs + ")");
         System.out.println("정상 종료            = " + finished);
@@ -324,6 +363,46 @@ class TradingBenchmarkTest extends TradingSliceTest {
     }
 
     // ────────────────────────────── 출력 ──────────────────────────────
+
+
+    /** S3 성능 레코드 1행을 CSV 로 남긴다. 회차별 raw 를 모두 보존한다. */
+    private void writeS3Csv(S3Result r) {
+        Map<String, String> rec = RunContext.base("S3", r.n, r.repetition);
+        rec.put("warmup", r.repetition == 0 ? "true" : "false");
+        rec.put("total_requests", String.valueOf(r.n));
+        rec.put("success", String.valueOf(r.success));
+        rec.put("failure", String.valueOf(r.n - r.success));
+        rec.put("failure_kinds",
+            r.failKinds == null || r.failKinds.isEmpty() ? "none" : r.failKinds.toString());
+        rec.put("trade_count", String.valueOf(r.tradeCount));
+        rec.put("executed_quantity_sum", String.valueOf(r.executedQtySum));
+        rec.put("fill_rate_pct", String.format("%.1f", 100.0 * r.tradeCount / r.n));
+        rec.put("total_duration_ms", String.valueOf(r.totalMs));
+        rec.put("throughput_req_per_sec",
+            r.totalMs > 0 ? String.format("%.2f", r.n * 1000.0 / r.totalMs) : "N/A");
+        rec.put("ok_avg_ms", BenchmarkSupport.na(r.okAvg));
+        rec.put("ok_p50_ms", BenchmarkSupport.na(r.okP50));
+        rec.put("ok_p95_ms", BenchmarkSupport.na(r.okP95));
+        rec.put("ok_p99_ms", BenchmarkSupport.na(r.okP99));
+        rec.put("ok_max_ms", BenchmarkSupport.na(r.okMax));
+        rec.put("fail_avg_ms", BenchmarkSupport.na(r.failAvg));
+        rec.put("fail_p50_ms", BenchmarkSupport.na(r.failP50));
+        rec.put("fail_p95_ms", BenchmarkSupport.na(r.failP95));
+        rec.put("fail_p99_ms", BenchmarkSupport.na(r.failP99));
+        rec.put("fail_max_ms", BenchmarkSupport.na(r.failMax));
+        rec.put("deadlocks", String.valueOf(r.deadlocks));
+        rec.put("lock_timeouts", String.valueOf(r.lockTimeouts));
+        for (String k : BenchmarkSupport.COUNTERS) {
+            rec.put(k + "_delta", String.valueOf(r.delta.getOrDefault(k, 0L)));
+        }
+        // gauge 는 delta 가 무의미하므로 before/after 절대값을 남긴다.
+        for (String k : BenchmarkSupport.GAUGES) {
+            rec.put(k + "_before", String.valueOf(r.gaugeBefore.getOrDefault(k, -1L)));
+            rec.put(k + "_after", String.valueOf(r.gaugeAfter.getOrDefault(k, -1L)));
+        }
+        rec.put("completed_within_timeout", String.valueOf(r.finished));
+        RunContext.append("performance_s3.csv", rec);
+    }
 
     private void printS3Table(List<S3Result> rs) {
         System.out.println("\n================= [S3] 경합 부하 결과 (" + VARIANT + ") =================");
@@ -395,7 +474,7 @@ class TradingBenchmarkTest extends TradingSliceTest {
 
     private static class S3Result {
         int n;
-        boolean warmup;
+        int repetition;
         boolean finished;
         int success;
         int deadlocks;
@@ -403,10 +482,10 @@ class TradingBenchmarkTest extends TradingSliceTest {
         int otherFailures;
         String otherSample;
         long totalMs;
-        long okAvg;
-        long okP95;
-        long failAvg;
-        long failP95;
+        long okAvg, okP50, okP95, okP99, okMax;
+        long failAvg, failP50, failP95, failP99, failMax;
+        Map<String, Long> gaugeBefore;
+        Map<String, Long> gaugeAfter;
         java.util.Map<String, Integer> failKinds;
         int tradeCount;
         int executedQtySum;

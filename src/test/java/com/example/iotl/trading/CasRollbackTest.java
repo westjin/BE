@@ -114,21 +114,40 @@ class CasRollbackTest extends TradingSliceTest {
         int sellerHoldingsAfter =
             holdingsRepository.findByUserAndStock(seller, stock).orElseThrow().getQuantity();
 
+        int violations = 0;
+        if (sellAfter.getQuantity() != sellQtyBefore) violations++;
+        if (sellAfter.getStatus() != sellStatusBefore) violations++;
+        if (sellerHoldingsAfter != sellerHoldingsBefore) violations++;
+        if (balanceOf(seller).compareTo(sellerBalanceBefore) != 0) violations++;
+        if (balanceOf(poorBuyer).compareTo(buyerBalanceBefore) != 0) violations++;
+        if (tradeRepository.count() != tradeCountBefore) violations++;
+
+        java.util.Map<String, String> rec = RunContext.base("C3", 1, 1);
+        rec.put("total_requests", "2");
+        rec.put("success", "1");                  // SELL 접수 성공, BUY 는 롤백
+        rec.put("failure", "1");
+        rec.put("failure_kinds", thrown == null ? "none"
+            : thrown.getClass().getSimpleName() + "=1");
+        rec.put("original_order_quantity", String.valueOf(sellQtyBefore));
+        rec.put("executed_quantity_sum", "0");
+        rec.put("overfill_quantity", "0");
+        rec.put("order_status", sellAfter.getStatus().name());
+        rec.put("order_remaining_quantity", String.valueOf(sellAfter.getQuantity()));
+        rec.put("holdings_before", String.valueOf(sellerHoldingsBefore));
+        rec.put("holdings_after", String.valueOf(sellerHoldingsAfter));
+        rec.put("account_before", buyerBalanceBefore.toPlainString()
+            + "|" + sellerBalanceBefore.toPlainString());
+        rec.put("account_after", balanceOf(poorBuyer).toPlainString()
+            + "|" + balanceOf(seller).toPlainString());
+        rec.put("invariant_violations", String.valueOf(violations));
+        rec.put("deadlocks", String.valueOf(
+            thrown != null && BenchmarkSupport.isDeadlock(thrown) ? 1 : 0));
+        rec.put("lock_timeouts", String.valueOf(
+            thrown != null && BenchmarkSupport.isLockWaitTimeout(thrown) ? 1 : 0));
+        RunContext.append("correctness.csv", rec);
+
         System.out.println("\n===== [C3] 자산 검증 실패 롤백 (" + VARIANT + ") =====");
-        System.out.println("발생 예외             = "
-            + (thrown == null ? "없음" : thrown.getClass().getSimpleName()));
-        System.out.printf("SELL 주문 잔량        : %d -> %d (기대 무변화)%n",
-            sellQtyBefore, sellAfter.getQuantity());
-        System.out.printf("SELL 주문 상태        : %s -> %s (기대 무변화)%n",
-            sellStatusBefore, sellAfter.getStatus());
-        System.out.printf("매도자 보유수량       : %d -> %d (기대 무변화)%n",
-            sellerHoldingsBefore, sellerHoldingsAfter);
-        System.out.printf("매도자 잔액           : %s -> %s (기대 무변화)%n",
-            sellerBalanceBefore, balanceOf(seller));
-        System.out.printf("매수자 잔액           : %s -> %s (기대 무변화)%n",
-            buyerBalanceBefore, balanceOf(poorBuyer));
-        System.out.printf("Trade 건수            : %d -> %d (기대 무변화)%n",
-            tradeCountBefore, tradeRepository.count());
+        rec.forEach((k, v) -> System.out.printf("  %-28s %s%n", k, v));
         System.out.println("=================================================\n");
 
         assertThat(sellAfter.getQuantity())

@@ -83,6 +83,9 @@ class CorrectnessTest extends TradingSliceTest {
         Order sellOrder = orderRepository
             .findByUserAndStock_StockCode(seller, stock.getStockCode()).get(0);
 
+        BigDecimal buyerBalanceBefore = balanceOf(buyerA);
+        BigDecimal sellerBalanceBefore = balanceOf(seller);
+
         CyclicBarrier barrier = new CyclicBarrier(2);
         CountDownLatch done = new CountDownLatch(2);
         ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
@@ -107,17 +110,55 @@ class CorrectnessTest extends TradingSliceTest {
         Holdings sh = holdingsRepository.findByUserAndStock(seller, stock).orElseThrow();
         Order after = orderRepository.findById(sellOrder.getId()).orElseThrow();
 
-        System.out.println("\n===== [C1] 중복 체결 (" + VARIANT + ") =====");
-        System.out.println("Trade count           = " + trades.size() + " (기대 1)");
-        System.out.println("executed quantity sum = "
-            + trades.stream().mapToInt(Trade::getExecutedQuantity).sum() + " (기대 1)");
-        System.out.println("seller holdings       = " + sh.getQuantity() + " (기대 9)");
-        System.out.println("SELL 주문             = " + after.getStatus()
-            + " / 잔량 " + after.getQuantity() + " (기대 COMPLETED / 0)");
-        System.out.println("실패 스레드           = " + failures.size());
-        failures.forEach(t -> System.out.println("   └ " + t.getClass().getSimpleName()
-            + ": " + shortMsg(t)));
-        System.out.println("=====================================\n");
+        int executedSum = trades.stream().mapToInt(Trade::getExecutedQuantity).sum();
+        int originalQty = 1;                       // SELL 주문의 최초 수량
+        int overfill = Math.max(0, executedSum - originalQty);
+
+        int deadlocks = 0;
+        int lockTimeouts = 0;
+        java.util.Map<String, Integer> failKinds = new java.util.LinkedHashMap<>();
+        for (Throwable t : failures) {
+            if (BenchmarkSupport.isDeadlock(t)) {
+                deadlocks++;
+                failKinds.merge("deadlock(1213)", 1, Integer::sum);
+            } else if (BenchmarkSupport.isLockWaitTimeout(t)) {
+                lockTimeouts++;
+                failKinds.merge("lockTimeout(1205)", 1, Integer::sum);
+            } else {
+                failKinds.merge(t.getClass().getSimpleName(), 1, Integer::sum);
+            }
+        }
+
+        // invariant 위반 수를 개별로 센다. assert 이전에 세어야 첫 실패에서 멈추지 않는다.
+        int violations = 0;
+        if (trades.size() != 1) violations++;
+        if (executedSum != 1) violations++;
+        if (overfill != 0) violations++;
+        if (sh.getQuantity() != 9) violations++;
+        if (after.getStatus() != OrderStatus.COMPLETED) violations++;
+        if (after.getQuantity() != 0) violations++;
+
+        java.util.Map<String, String> rec = RunContext.base("C1", 2, 1);
+        rec.put("total_requests", "2");
+        rec.put("success", String.valueOf(2 - failures.size()));
+        rec.put("failure", String.valueOf(failures.size()));
+        rec.put("failure_kinds", failKinds.isEmpty() ? "none" : failKinds.toString());
+        rec.put("original_order_quantity", String.valueOf(originalQty));
+        rec.put("executed_quantity_sum", String.valueOf(executedSum));
+        rec.put("overfill_quantity", String.valueOf(overfill));
+        rec.put("order_status", after.getStatus().name());
+        rec.put("order_remaining_quantity", String.valueOf(after.getQuantity()));
+        rec.put("holdings_before", "10");
+        rec.put("holdings_after", String.valueOf(sh.getQuantity()));
+        rec.put("account_before", buyerBalanceBefore.toPlainString()
+            + "|" + sellerBalanceBefore.toPlainString());
+        rec.put("account_after", balanceOf(buyerA).toPlainString()
+            + "|" + balanceOf(buyerB).toPlainString()
+            + "|" + balanceOf(seller).toPlainString());
+        rec.put("invariant_violations", String.valueOf(violations));
+        rec.put("deadlocks", String.valueOf(deadlocks));
+        rec.put("lock_timeouts", String.valueOf(lockTimeouts));
+        RunContext.append("correctness.csv", rec);
 
         assertThat(trades).as("체결은 정확히 1건").hasSize(1);
         assertThat(trades.stream().mapToInt(Trade::getExecutedQuantity).sum())
@@ -156,10 +197,37 @@ class CorrectnessTest extends TradingSliceTest {
         Order finalBuy = orderRepository.findById(buyOrder.getId()).orElseThrow();
         int sum = tradeRepository.findAll().stream().mapToInt(Trade::getExecutedQuantity).sum();
 
+        int overfill = Math.max(0, sum - 100);
+        int violations = 0;
+        if (finalBuy.getStatus() != OrderStatus.COMPLETED) violations++;
+        if (finalBuy.getQuantity() != 0) violations++;
+        if (sum != 100) violations++;
+        if (overfill != 0) violations++;
+
+        java.util.Map<String, String> rec = RunContext.base("C2", 1, 1);
+        rec.put("total_requests", "5");           // BUY 1건 + SELL 4건
+        rec.put("success", "5");
+        rec.put("failure", "0");
+        rec.put("failure_kinds", "none");
+        rec.put("original_order_quantity", "100");
+        rec.put("executed_quantity_sum", String.valueOf(sum));
+        rec.put("overfill_quantity", String.valueOf(overfill));
+        rec.put("order_status", finalBuy.getStatus().name());
+        rec.put("order_remaining_quantity", String.valueOf(finalBuy.getQuantity()));
+        rec.put("holdings_before", "200");
+        rec.put("holdings_after", String.valueOf(
+            holdingsRepository.findByUserAndStock(seller, stock).orElseThrow().getQuantity()));
+        rec.put("account_before", "N/A");         // C2 는 잔액 불변식을 검증 대상으로 삼지 않음
+        rec.put("account_after", "N/A");
+        rec.put("invariant_violations", String.valueOf(violations));
+        rec.put("deadlocks", "0");
+        rec.put("lock_timeouts", "0");
+        rec.put("partial_chain", String.join(" | ", log));
+        RunContext.append("correctness.csv", rec);
+
         System.out.println("\n===== [C2] PARTIAL 체인 (" + VARIANT + ") =====");
         log.forEach(System.out::println);
-        System.out.println("최종 BUY 상태         = " + finalBuy.getStatus() + " (기대 COMPLETED)");
-        System.out.println("executed quantity sum = " + sum + " (기대 100)");
+        rec.forEach((k, v) -> System.out.printf("  %-28s %s%n", k, v));
         System.out.println("=========================================\n");
 
         assertThat(finalBuy.getStatus()).as("최종 COMPLETED").isEqualTo(OrderStatus.COMPLETED);
@@ -167,6 +235,12 @@ class CorrectnessTest extends TradingSliceTest {
     }
 
     // ─────────────────────────── helpers ───────────────────────────
+
+    private BigDecimal balanceOf(User u) {
+        return accountsRepository.findAll().stream()
+            .filter(a -> a.getUser().getUserId().equals(u.getUserId()))
+            .findFirst().orElseThrow().getBalance();
+    }
 
     private User userWithBalance(String prefix) {
         User u = saveUser(prefix);
