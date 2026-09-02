@@ -1,0 +1,353 @@
+==============================================================
+ Before/After k6 벤치마크
+ session: 20260902-214013
+==============================================================
+ MySQL          : 8.0.46 (isolation=REPEATABLE-READ, max_connections=151)
+ k6             : k6 v0.54.0 (commit/baba871c8a, go1.23.1, linux/amd64)
+ BASE  commit   : 69137f0  (/home/seojin/projects/BE-benchmark-base)
+ FIX-E commit   : 0e2c1e5  (/home/seojin/projects/BE-benchmark-fix-e)
+ DURATION       : 60s
+ RATES          : 10 25 50 100
+ REPS           : 3
+ warm-up        : 25 req/s x 45s (공식 metric 제외)
+==============================================================
+
+[안전장치] BASE 워크트리의 거래 로직이 원본과 동일한지 검증 ...
+  OK — BASE 거래 로직 무변경 (harness 는 전부 untracked 신규 파일)
+
+총 공식 run: 24 회 (variant 2 x rate 4 x reps 3)
+
+
+############################################################
+# base (commit 69137f0)
+############################################################
+  [base] 서버 기동 중 ...
+  [base] health check OK
+
+── [base] 10 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 602.00 (10.02 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.71 ms
+     http_req_duration p95= 29.39 ms
+     http_req_duration p99= 44.27 ms
+     dropped_iterations   = N/A
+     business_success     = 601.00
+     trade_executed       = 300.00
+   저장: base-10rps-run01-69137f0-20260902-214020.{json,log,html}
+
+── [base] 10 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 602.00 (10.02 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.96 ms
+     http_req_duration p95= 31.23 ms
+     http_req_duration p99= 43.86 ms
+     dropped_iterations   = N/A
+     business_success     = 601.00
+     trade_executed       = 300.00
+   저장: base-10rps-run02-69137f0-20260902-214221.{json,log,html}
+
+── [base] 10 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 601.00 (10.01 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.18 ms
+     http_req_duration p95= 29.29 ms
+     http_req_duration p99= 41.68 ms
+     dropped_iterations   = N/A
+     business_success     = 600.00
+     trade_executed       = 300.00
+   저장: base-10rps-run03-69137f0-20260902-214423.{json,log,html}
+
+── [base] 25 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1502.00 (25.00 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.48 ms
+     http_req_duration p95= 25.49 ms
+     http_req_duration p99= 36.21 ms
+     dropped_iterations   = N/A
+     business_success     = 1501.00
+     trade_executed       = 750.00
+   저장: base-25rps-run01-69137f0-20260902-214624.{json,log,html}
+
+── [base] 25 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1502.00 (25.00 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 13.57 ms
+     http_req_duration p95= 28.21 ms
+     http_req_duration p99= 40.19 ms
+     dropped_iterations   = N/A
+     business_success     = 1501.00
+     trade_executed       = 750.00
+   저장: base-25rps-run02-69137f0-20260902-214825.{json,log,html}
+
+── [base] 25 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1502.00 (25.00 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.33 ms
+     http_req_duration p95= 28.21 ms
+     http_req_duration p99= 39.27 ms
+     dropped_iterations   = N/A
+     business_success     = 1501.00
+     trade_executed       = 750.00
+   저장: base-25rps-run03-69137f0-20260902-215027.{json,log,html}
+
+── [base] 50 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3001.00 (49.97 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 13.19 ms
+     http_req_duration p95= 21.13 ms
+     http_req_duration p99= 28.88 ms
+     dropped_iterations   = N/A
+     business_success     = 3000.00
+     trade_executed       = 1500.00
+   저장: base-50rps-run01-69137f0-20260902-215228.{json,log,html}
+
+── [base] 50 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3002.00 (49.97 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 12.89 ms
+     http_req_duration p95= 22.10 ms
+     http_req_duration p99= 31.25 ms
+     dropped_iterations   = N/A
+     business_success     = 3001.00
+     trade_executed       = 1500.00
+   저장: base-50rps-run02-69137f0-20260902-215429.{json,log,html}
+
+── [base] 50 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3001.00 (49.96 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 12.90 ms
+     http_req_duration p95= 20.72 ms
+     http_req_duration p99= 28.48 ms
+     dropped_iterations   = N/A
+     business_success     = 3000.00
+     trade_executed       = 1500.00
+   저장: base-50rps-run03-69137f0-20260902-215631.{json,log,html}
+
+── [base] 100 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6002.00 (99.63 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.88 ms
+     http_req_duration p95= 248.58 ms
+     http_req_duration p99= 524.81 ms
+     dropped_iterations   = N/A
+     business_success     = 6000.00
+     trade_executed       = 2956.00
+   저장: base-100rps-run01-69137f0-20260902-215832.{json,log,html}
+
+── [base] 100 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6002.00 (99.80 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.35 ms
+     http_req_duration p95= 189.90 ms
+     http_req_duration p99= 631.39 ms
+     dropped_iterations   = N/A
+     business_success     = 5996.00
+     trade_executed       = 2951.00
+   저장: base-100rps-run02-69137f0-20260902-220034.{json,log,html}
+
+── [base] 100 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6002.00 (99.62 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.24 ms
+     http_req_duration p95= 240.16 ms
+     http_req_duration p99= 559.56 ms
+     dropped_iterations   = N/A
+     business_success     = 5996.00
+     trade_executed       = 2951.00
+   저장: base-100rps-run03-69137f0-20260902-220235.{json,log,html}
+  [base] 서버 종료 ...
+
+############################################################
+# fixe (commit 0e2c1e5)
+############################################################
+  [fixe] 서버 기동 중 ...
+  [fixe] health check OK
+
+── [fixe] 10 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 602.00 (10.02 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.82 ms
+     http_req_duration p95= 33.62 ms
+     http_req_duration p99= 51.39 ms
+     dropped_iterations   = N/A
+     business_success     = 601.00
+     trade_executed       = 300.00
+   저장: fixe-10rps-run01-0e2c1e5-20260902-220448.{json,log,html}
+
+── [fixe] 10 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 602.00 (10.02 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.80 ms
+     http_req_duration p95= 31.70 ms
+     http_req_duration p99= 53.58 ms
+     dropped_iterations   = N/A
+     business_success     = 601.00
+     trade_executed       = 300.00
+   저장: fixe-10rps-run02-0e2c1e5-20260902-220649.{json,log,html}
+
+── [fixe] 10 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 10 req/s x 60s ...
+     http_reqs            = 601.00 (10.00 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 16.47 ms
+     http_req_duration p95= 35.15 ms
+     http_req_duration p99= 54.32 ms
+     dropped_iterations   = N/A
+     business_success     = 600.00
+     trade_executed       = 300.00
+   저장: fixe-10rps-run03-0e2c1e5-20260902-220851.{json,log,html}
+
+── [fixe] 25 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1501.00 (24.98 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.80 ms
+     http_req_duration p95= 28.72 ms
+     http_req_duration p99= 44.87 ms
+     dropped_iterations   = N/A
+     business_success     = 1500.00
+     trade_executed       = 750.00
+   저장: fixe-25rps-run01-0e2c1e5-20260902-221052.{json,log,html}
+
+── [fixe] 25 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1501.00 (24.98 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.98 ms
+     http_req_duration p95= 29.31 ms
+     http_req_duration p99= 42.38 ms
+     dropped_iterations   = N/A
+     business_success     = 1500.00
+     trade_executed       = 750.00
+   저장: fixe-25rps-run02-0e2c1e5-20260902-221254.{json,log,html}
+
+── [fixe] 25 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 25 req/s x 60s ...
+     http_reqs            = 1501.00 (24.99 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 15.10 ms
+     http_req_duration p95= 28.69 ms
+     http_req_duration p99= 45.25 ms
+     dropped_iterations   = N/A
+     business_success     = 1500.00
+     trade_executed       = 750.00
+   저장: fixe-25rps-run03-0e2c1e5-20260902-221455.{json,log,html}
+
+── [fixe] 50 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3001.00 (49.95 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.06 ms
+     http_req_duration p95= 22.57 ms
+     http_req_duration p99= 30.01 ms
+     dropped_iterations   = N/A
+     business_success     = 3000.00
+     trade_executed       = 1500.00
+   저장: fixe-50rps-run01-0e2c1e5-20260902-221656.{json,log,html}
+
+── [fixe] 50 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3002.00 (49.96 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 13.86 ms
+     http_req_duration p95= 22.30 ms
+     http_req_duration p99= 30.57 ms
+     dropped_iterations   = N/A
+     business_success     = 3001.00
+     trade_executed       = 1500.00
+   저장: fixe-50rps-run02-0e2c1e5-20260902-221858.{json,log,html}
+
+── [fixe] 50 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 50 req/s x 60s ...
+     http_reqs            = 3002.00 (49.97 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 14.40 ms
+     http_req_duration p95= 22.64 ms
+     http_req_duration p99= 29.48 ms
+     dropped_iterations   = N/A
+     business_success     = 3001.00
+     trade_executed       = 1500.00
+   저장: fixe-50rps-run03-0e2c1e5-20260902-222059.{json,log,html}
+
+── [fixe] 100 req/s run01 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6001.00 (99.81 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 12.80 ms
+     http_req_duration p95= 82.77 ms
+     http_req_duration p99= 129.95 ms
+     dropped_iterations   = N/A
+     business_success     = 6000.00
+     trade_executed       = 2995.00
+   저장: fixe-100rps-run01-0e2c1e5-20260902-222302.{json,log,html}
+
+── [fixe] 100 req/s run02 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6002.00 (99.75 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 12.89 ms
+     http_req_duration p95= 78.62 ms
+     http_req_duration p99= 109.30 ms
+     dropped_iterations   = N/A
+     business_success     = 6001.00
+     trade_executed       = 2998.00
+   저장: fixe-100rps-run02-0e2c1e5-20260902-222503.{json,log,html}
+
+── [fixe] 100 req/s run03 ──────────────────────
+   warm-up 25 req/s x 45s ...
+   공식 측정 100 req/s x 60s ...
+     http_reqs            = 6002.00 (99.85 /s achieved)
+     http_req_failed      = 0.00
+     http_req_duration p50= 13.51 ms
+     http_req_duration p95= 107.30 ms
+     http_req_duration p99= 316.22 ms
+     dropped_iterations   = N/A
+     business_success     = 6001.00
+     trade_executed       = 2986.00
+   저장: fixe-100rps-run03-0e2c1e5-20260902-222705.{json,log,html}
+  [fixe] 서버 종료 ...
+
+비교 보고서 생성 중 ...
+  생성: /home/seojin/projects/BE/docs/experiments/k6/BEFORE-AFTER.md (24 runs)
+
+==============================================================
+ 완료. 다음 명령으로 리포트를 여세요:
+   ./scripts/open-k6-reports.sh
+==============================================================

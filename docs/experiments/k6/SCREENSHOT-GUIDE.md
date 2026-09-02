@@ -77,6 +77,24 @@ BASE/FIX-E commit hash, DURATION, RATES, warm-up 설정.
 - 수치를 옮겨 적을 때는 `BEFORE-AFTER.md` 의 **중앙값**을 쓰세요.
   단일 run 값은 회차 편차가 있습니다.
 
+## 100 req/s 강화 측정 결과가 있다면
+
+`./scripts/run-k6-100rps-deep.sh` 를 실행했다면 추가로 캡처하세요.
+
+### 9. FIX-E 100 req/s (120s) — Summary
+- 파일: `09-fixe-100rps-deep-summary.png`
+- 대상: `reports/deep-fixe-100rps-deep01-*.html`
+- 1번과 동일 항목 + **duration 이 120s 인지** 확인
+
+### 10. BASE 100 req/s (120s) — Summary
+- 파일: `10-base-100rps-deep-summary.png`
+- 대상: `reports/deep-base-100rps-deep01-*.html`
+
+강화 측정 수치는 `BEFORE-AFTER-100RPS.md` 의 **중앙값과 min~max 범위**를 쓰세요.
+5회 측정이므로 회차 편차를 함께 제시할 수 있습니다.
+
+---
+
 ## 실시간 대시보드도 보고 싶다면
 
 벤치마크 **실행 중** http://127.0.0.1:5665 에서 실시간 그래프를 볼 수 있습니다.
