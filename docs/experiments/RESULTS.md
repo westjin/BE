@@ -2,6 +2,11 @@
 
 **아직 최종 선택을 하지 않는다.** 이 문서는 측정값과 그 해석까지만 기록한다.
 
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
+
+
 ## 실험 환경 (실측)
 
 | 항목 | 값 |
@@ -9,7 +14,7 @@
 | MySQL | 8.0.46, REPEATABLE-READ, `max_connections=151` |
 | `innodb_lock_wait_timeout` | 50초 |
 | 커넥션 풀 | 메인 120 (요청 최대 100보다 크게), 보조 20 |
-| 브랜치 | 공통 베이스 `20b914a` 에서 각각 1커밋 |
+| 브랜치 | 공통 베이스 `20b914a` *(rewrite 후: `3098765`)* 에서 각각 1커밋 |
 | 테스트 코드 | `git diff exp/A exp/B -- src/test/` **차이 없음** (공정성 확인) |
 
 ## S1/S2 정확성

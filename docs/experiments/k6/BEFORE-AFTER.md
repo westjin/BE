@@ -2,7 +2,7 @@
 
 - session: `20260902-214013`
 - BASE commit : `69137f0`
-- FIX-E commit: `0e2c1e5`
+- FIX-E commit: `0e2c1e5` *(author-only rewrite equivalent: `b17af60`)*
 - 총 공식 run : 24
 
 > **해석 주의**
@@ -12,6 +12,11 @@
 > - production SLO 를 모르므로 절대 기준을 두지 않는다.
 >   동일 로컬 환경에서의 상대 비교로만 사용한다.
 > - iteration 1회 = 주문 POST 1회이므로 RATE 를 req/s 로 표기한다.
+
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
 
 ---
 

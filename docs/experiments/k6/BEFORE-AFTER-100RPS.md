@@ -10,6 +10,11 @@
 > **해석 주의**: 원시 측정값만 정리한다. 성능 개선/악화를 해석하지 않는다.
 > **BASE 는 correctness 결함이 있는 버전**이므로 성능 우위로 평가하지 않는다.
 
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
+
 ---
 
 ## 회차별 raw
@@ -37,7 +42,7 @@
 
 | 항목 | BASE | FIX-E |
 |---|---|---|
-| commit | `69137f0` | `0e2c1e5` |
+| commit | `69137f0` | `0e2c1e5` *(rewrite 후: `b17af60`)* |
 | DB | MySQL 8.0.46, 동일 인스턴스·동일 seed | 좌동 |
 | HikariCP pool | 100 | 좌동 |
 | k6 script | `k6/trading-load.js` (동일 파일) | 좌동 |

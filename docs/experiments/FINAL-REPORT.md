@@ -4,6 +4,11 @@
 > 결정론적 검증(C4~C6)은 모두 통과했으나, **seed 기반 randomized 검증(C7)에서
 > 자산 보존 불변식 위반이 관측**되어 성능(k6) 단계로 넘어가지 않았다.
 
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
+
 ---
 
 ## 1. Before — 기존 버그와 정량적 증거
@@ -57,7 +62,7 @@
 
 ## 4. Deterministic correctness (C4~C6)
 
-`branch=final/b2-conditional-update`, `commit=5959494`, `isolation=READ_COMMITTED(placeOrder only)`, `pool=120`
+`branch=final/b2-conditional-update`, `commit=5959494` *(rewrite 후: `73da218`)*, `isolation=READ_COMMITTED(placeOrder only)`, `pool=120`
 
 | 시나리오 | 조건 | 결과 | 위반 |
 |---|---|---|---|

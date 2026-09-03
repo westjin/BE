@@ -6,12 +6,17 @@
 
 | | commit | 분기점 |
 |---|---|---|
-| 공통 베이스 | `2adab9d` | — |
+| 공통 베이스 | `2adab9d` *(rewrite 후: `d08cc16`)* | — |
 | A2 | `exp/a2-pessimistic-lock` | 2adab9d |
 | B2 | `exp/b2-conditional-update` | 2adab9d |
 
 비교용 테스트(CorrectnessTest, CasRollbackTest, TradingBenchmarkTest,
 BenchmarkSupport, TradingSliceTest) 5개 파일 **전부 byte-identical** 확인.
+
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
 
 ---
 

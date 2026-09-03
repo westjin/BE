@@ -3,9 +3,17 @@
 포트폴리오 캡처 페이지의 모든 수치를 repository 의 실제 파일과 연결한다.
 **추정값 없음.** 확인되지 않은 값은 N/A 로 표기한다.
 
-- BASE commit: `69137f0`
-- FIX-E commit: `0e2c1e5` (성능 실험 시점) / `7849171` (정합성 최종 검증 시점)
-- 현재 브랜치 HEAD: `973a6cd`
+**commit 표기**: current SHA(지금 checkout 가능) / historical SHA(실험 실행 시점).
+author metadata rewrite 로 SHA 가 바뀌었으며 두 commit 의 tree 는 동일하다.
+대응 관계는 `docs/experiments/COMMIT-REWRITE-MAP.md` 참조.
+
+| 구분 | current SHA | historical SHA |
+|---|---|---|
+| BASE / origin/dev | `69137f0` | `69137f0` (변경 없음) |
+| FIX-E 성능 실험 | **`b17af60`** | `0e2c1e5` |
+| FIX-E 정합성 최종 검증 | **`14e67f0`** | `7849171` |
+| correctness 문서화 | **`e3d327f`** | `973a6cd` |
+| portfolio evidence package | **`d894779`** | `937d76c` |
 
 ---
 
@@ -13,15 +21,15 @@
 
 | 포트폴리오 주장 | source document | raw evidence | commit |
 |---|---|---|---|
-| 중복 체결 race — violation 0 | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/correctness.csv` (scenario=C1, variant=FIX-E-FINAL: overfill 0, 체결합 1) | 7849171 |
-| Overfill (SELL 10/보유 100/BUY×100) — violation 0 | 동상 | `raw/final_correctness.csv` (C5, conc=100, invariant_violations=0) | 7849171 |
-| PARTIAL chain — violation 0 | 동상 | `raw/final_correctness.csv` (C6, invariant_violations=0) | 7849171 |
-| race 1,000회 — 0 / 1000 | 동상 | `raw/final_correctness.csv` (C4, repetition=1000, total_requests=2000, violations=0) | 7849171 |
-| randomized 1차 10,000 ops — violation 0 | 동상 | `raw/final_correctness.csv` (C7, conc=8, total_requests=10000, violations=0) | 7849171 |
-| randomized 확장 20,000 ops — violation 0 | 동상 | `raw/final_correctness.csv` (C7, conc=16, total_requests=20000, violations=0) | 7849171 |
-| deadlock 0 / lock timeout 0 | 동상 | `raw/final_correctness.csv` (C4/C5/C6 의 deadlocks=0, lock_timeouts=0) | 7849171 |
+| 중복 체결 race — violation 0 | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/correctness.csv` (scenario=C1, variant=FIX-E-FINAL: overfill 0, 체결합 1) | 14e67f0 / 7849171 |
+| Overfill (SELL 10/보유 100/BUY×100) — violation 0 | 동상 | `raw/final_correctness.csv` (C5, conc=100, invariant_violations=0) | 14e67f0 / 7849171 |
+| PARTIAL chain — violation 0 | 동상 | `raw/final_correctness.csv` (C6, invariant_violations=0) | 14e67f0 / 7849171 |
+| race 1,000회 — 0 / 1000 | 동상 | `raw/final_correctness.csv` (C4, repetition=1000, total_requests=2000, violations=0) | 14e67f0 / 7849171 |
+| randomized 1차 10,000 ops — violation 0 | 동상 | `raw/final_correctness.csv` (C7, conc=8, total_requests=10000, violations=0) | 14e67f0 / 7849171 |
+| randomized 확장 20,000 ops — violation 0 | 동상 | `raw/final_correctness.csv` (C7, conc=16, total_requests=20000, violations=0) | 14e67f0 / 7849171 |
+| deadlock 0 / lock timeout 0 | 동상 | `raw/final_correctness.csv` (C4/C5/C6 의 deadlocks=0, lock_timeouts=0) | 14e67f0 / 7849171 |
 | MySQL 8.0.46 | `docs/experiments/k6/environment.md` | 실행 시 `SELECT VERSION()` | — |
-| placeOrder = READ COMMITTED | `docs/experiments/k6/BEFORE-AFTER.md` (isolation 절) | `raw/isolation_probe.csv` | 7849171 |
+| placeOrder = READ COMMITTED | `docs/experiments/k6/BEFORE-AFTER.md` (isolation 절) | `raw/isolation_probe.csv` | 14e67f0 / 7849171 |
 
 > **주의**: C7(randomized)의 `deadlocks`/`lock_timeouts` 는 CSV 상 **N/A** 다.
 > 해당 시나리오는 개별 요청의 errno 를 집계하지 않는다.
@@ -39,10 +47,10 @@
 |---|---|---|---|
 | **Before**: 1주 SELL 이 2주 체결, Trade 2건, 보유 10→8 | `docs/experiments/FINAL-REPORT.md:19`<br>`docs/experiments/RESULTS.md:19` (S1 FAILED, Trade 2건) | **N/A — CSV 없음**<br>재현 테스트 `DuplicateFillConcurrencyTest` 실행 결과가 Markdown 에만 기록됨 (CSV 수집 체계는 이후 구축) | 69137f0 |
 | Before 5/5 재현 | `docs/experiments/FINAL-REPORT.md:19` | 동상 (N/A) | 69137f0 |
-| **After**: Trade 1건, 체결량 1주, 보유 10→9 | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/correctness.csv` scenario=C1, variant=FIX-E-FINAL<br>(original=1, executed_sum=1, overfill=0, holdings 10→9, status=COMPLETED) | 7849171 |
-| After: race 1,000회 위반 0 | 동상 | `raw/final_correctness.csv` (C4) | 7849171 |
+| **After**: Trade 1건, 체결량 1주, 보유 10→9 | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/correctness.csv` scenario=C1, variant=FIX-E-FINAL<br>(original=1, executed_sum=1, overfill=0, holdings 10→9, status=COMPLETED) | 14e67f0 / 7849171 |
+| After: race 1,000회 위반 0 | 동상 | `raw/final_correctness.csv` (C4) | 14e67f0 / 7849171 |
 | PARTIAL Before: BUY 7(PARTIAL) + SELL 7(PENDING) 미체결 | `docs/experiments/FINAL-REPORT.md:20` | **N/A — CSV 없음** (`PartialOrderRematchTest` 결과가 Markdown 에만) | 69137f0 |
-| PARTIAL After: 70→50→40→0 COMPLETED | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/final_correctness.csv` (C6, partial_chain 컬럼) | 7849171 |
+| PARTIAL After: 70→50→40→0 COMPLETED | `docs/experiments/CORRECTNESS-FINAL.md` | `raw/final_correctness.csv` (C6, partial_chain 컬럼) | 14e67f0 / 7849171 |
 
 ---
 
@@ -72,15 +80,15 @@
 
 | 포트폴리오 주장 | source document | raw evidence | commit |
 |---|---|---|---|
-| 비관적 락 deadlock S3 N=100 = 99건 | `docs/experiments/SUMMARY.md` (deadlock 표, A2 행) | `raw/performance_s3.csv` | 2adab9d |
-| Conditional UPDATE deadlock = 0건 | 동상 (B2 행) | `raw/performance_s3.csv` | 2adab9d |
-| S4 deadlock 39 vs 0 | `docs/experiments/RESULTS-2ND.md` (S4 표) | `raw/performance_s4.csv` | 2adab9d |
-| S3 N=100 체결률 1% vs 100% | `docs/experiments/RESULTS-2ND.md` (S3 표) | `raw/performance_s3.csv` | 2adab9d |
-| S4 성공 1/40 vs 40/40 | `docs/experiments/RESULTS-2ND.md` (S4 표) | `raw/performance_s4.csv` | 2adab9d |
-| 구현 변경량 3파일 +64/−3, 4파일 +105/−12 | `docs/experiments/RESULTS-2ND.md` (구현 변경량 절) | `git diff --stat` | 2adab9d |
-| excludeOrderId 제거 후 deadlock 99→97 | `docs/experiments/RESULTS-2ND.md` (A2-3 절) | `raw/performance_s3.csv` | 2adab9d |
-| 원인 = INSERT 한 테이블을 FOR UPDATE 스캔 | `docs/experiments/RESULTS-2ND.md` (lock graph 절) | `SHOW ENGINE INNODB STATUS` 채집본 (문서 내 인용) | 2adab9d |
-| p95 판정 제외 (표본 1 vs 100) | `docs/experiments/SUMMARY.md` (성공 요청 p95 절) | `raw/performance_s3.csv` | 2adab9d |
+| 비관적 락 deadlock S3 N=100 = 99건 | `docs/experiments/SUMMARY.md` (deadlock 표, A2 행) | `raw/performance_s3.csv` | d08cc16 / 2adab9d |
+| Conditional UPDATE deadlock = 0건 | 동상 (B2 행) | `raw/performance_s3.csv` | d08cc16 / 2adab9d |
+| S4 deadlock 39 vs 0 | `docs/experiments/RESULTS-2ND.md` (S4 표) | `raw/performance_s4.csv` | d08cc16 / 2adab9d |
+| S3 N=100 체결률 1% vs 100% | `docs/experiments/RESULTS-2ND.md` (S3 표) | `raw/performance_s3.csv` | d08cc16 / 2adab9d |
+| S4 성공 1/40 vs 40/40 | `docs/experiments/RESULTS-2ND.md` (S4 표) | `raw/performance_s4.csv` | d08cc16 / 2adab9d |
+| 구현 변경량 3파일 +64/−3, 4파일 +105/−12 | `docs/experiments/RESULTS-2ND.md` (구현 변경량 절) | `git diff --stat` | d08cc16 / 2adab9d |
+| excludeOrderId 제거 후 deadlock 99→97 | `docs/experiments/RESULTS-2ND.md` (A2-3 절) | `raw/performance_s3.csv` | d08cc16 / 2adab9d |
+| 원인 = INSERT 한 테이블을 FOR UPDATE 스캔 | `docs/experiments/RESULTS-2ND.md` (lock graph 절) | `SHOW ENGINE INNODB STATUS` 채집본 (문서 내 인용) | d08cc16 / 2adab9d |
+| p95 판정 제외 (표본 1 vs 100) | `docs/experiments/SUMMARY.md` (성공 요청 p95 절) | `raw/performance_s3.csv` | d08cc16 / 2adab9d |
 | 판정 순서 사전 고정 | `docs/experiments/METRICS.md` (선택 우선순위 절) | — | — |
 
 ---

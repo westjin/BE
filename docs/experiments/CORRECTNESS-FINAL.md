@@ -1,7 +1,7 @@
 # 거래 정합성 최종 검증 결과 (FIX-E)
 
 - 브랜치: `fix/e-accounts-lazy`
-- commit: `7849171`
+- commit: `7849171` *(author-only rewrite equivalent: `14e67f0`)*
 - DB: MySQL 8.0.46 / HikariCP pool 120
 - `placeOrder` isolation: **READ-COMMITTED** (서버 기본은 REPEATABLE-READ)
 - 금액은 `BigDecimal`, 수량은 정수형으로만 비교
@@ -10,6 +10,11 @@
 > 이 문서는 **"테스트한 범위에서 violation 이 관측되었는가"** 만 기록한다.
 > "버그 완전 제거"라고 말하지 않는다. 테스트하지 않은 실행 순서·부하·데이터에서
 > 위반이 없음을 증명하지 않는다.
+
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
 
 ---
 

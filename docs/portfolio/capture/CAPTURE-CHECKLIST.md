@@ -16,7 +16,7 @@
 - race **1,000회** (0 / 1000)
 - randomized **10,000 ops / 20,000 ops**
 - 하단 **deadlock 0 / lock timeout 0**
-- 하단 **MySQL 8.0.46 · READ COMMITTED · commit 7849171**
+- 하단 **MySQL 8.0.46 · READ COMMITTED · commit 14e67f0**
 - 회색 박스의 한계 문장 ("버그가 완전히 제거되었음을 의미하지 않는다")
 
 주의: 한계 문장이 잘리면 안 된다. 브라우저 확대율을 낮춰 전체가 들어오게 한다.

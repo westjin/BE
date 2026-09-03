@@ -10,7 +10,7 @@
 | A1 | `exp/order-pessimistic-lock` | `8c97738` | REPEATABLE_READ (서버 기본) | 120 | 워밍업1+본3 |
 | B1 | `exp/conditional-update-cas` | `b082381` | REPEATABLE_READ (서버 기본) | 120 | 워밍업1+본3 |
 | A2 | `exp/a2-pessimistic-lock` | `86ffa32` | REPEATABLE_READ (서버 기본) | 120 | 워밍업1+본3 |
-| B2 | `exp/b2-conditional-update` | `8073378` | **READ_COMMITTED (placeOrder only)** | 120 | 워밍업1+본3 |
+| B2 | `exp/b2-conditional-update` | `8073378` *(rewrite 후: `ec877f3`)* | **READ_COMMITTED (placeOrder only)** | 120 | 워밍업1+본3 |
 
 - seed: **N/A** (현재 테스트는 전부 deterministic, 난수 미사용)
 - 환경: MySQL 8.0.46 / `max_connections=151` / `innodb_lock_wait_timeout=50`
@@ -19,6 +19,11 @@
 > **주의**: A1/B1 수치는 1차 실험 당시가 아니라 **현재 공통 베이스(PARTIAL 재매칭 +
 > 인덱스) 위에서 재측정한 값**이다. 1차 원문 수치는 `RESULTS.md` 에 그대로 보존돼 있고,
 > 이 표와 다를 수 있다. 예: B1 은 1차에 S4 deadlock 0건이었으나 재측정에서 1건 나왔다.
+
+
+> **SHA 표기 안내**: 이 문서의 commit SHA 는 실험을 실제로 실행한 시점의 값(historical SHA)이다.
+> 이후 author metadata rewrite 로 SHA 가 바뀌었으며, 대응 관계는 `COMMIT-REWRITE-MAP.md` 를 참조한다.
+> 두 commit 의 tree 는 동일하다.
 
 ---
 
